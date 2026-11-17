@@ -1,0 +1,52 @@
+# Environnements virtuels
+.venv/
+venv/
+env/
+ENV/
+
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Caches de modèles, poids et artefacts
+.cache/
+.huggingface/
+models/
+*.gguf
+*.safetensors
+*.bin
+*.onnx
+*.pt
+*.pth
+
+# Données et index
+data/
+corpus/raw/
+*.db
+*.sqlite
+*.sqlite3
+qdrant_storage/
+
+# Journaux
+logs/
+*.log
+
+# Éditeurs et système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
