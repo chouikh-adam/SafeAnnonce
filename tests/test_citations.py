@@ -20,8 +20,9 @@ def test_all_citations_are_retrieved_and_accessible(indexed):
 
 
 def test_placeholder_citation_is_replaced_by_retrieved_passage(indexed):
-    settings, _, _ = indexed
-    passage = first_public_passage(indexed)
+    settings, client, embedder = indexed
+    question = "Un acompte avant visite est-il un signal de risque pour cette voiture ?"
+    expected_id = retrieve(question, "user", settings, client, embedder)[0].element_id
     service = make_service(
         indexed,
         [
@@ -29,7 +30,7 @@ def test_placeholder_citation_is_replaced_by_retrieved_passage(indexed):
             evidence_json(),
         ],
     )
-    result = service.answer("Un acompte avant visite est-il un signal de risque pour cette voiture ?", settings.api_key_user)
+    result = service.answer(question, settings.api_key_user)
     assert result.answer.status == "answered"
-    assert [citation.element_id for citation in result.answer.citations] == [passage.element_id]
+    assert [citation.element_id for citation in result.answer.citations] == [expected_id]
     assert any("remplacé" in item for item in result.answer.uncertainties)
