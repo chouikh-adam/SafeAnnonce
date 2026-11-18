@@ -20,10 +20,16 @@ class Passage:
     section: str
     text: str
     score: float
+    categorie: str = ""
+    type_arnaque: str = "aucun"
 
     @property
     def excerpt(self) -> str:
         return self.text[:220] + ("…" if len(self.text) > 220 else "")
+
+    @property
+    def brief(self) -> str:
+        return self.text[:180] + ("…" if len(self.text) > 180 else "")
 
     def as_payload_dict(self) -> dict:
         return {
@@ -79,6 +85,8 @@ def retrieve(
                 section=payload.get("section", ""),
                 text=payload["text"],
                 score=float(point.score),
+                categorie=payload.get("categorie", ""),
+                type_arnaque=payload.get("type_arnaque", "aucun"),
             )
         )
     return passages

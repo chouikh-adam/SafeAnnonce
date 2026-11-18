@@ -21,7 +21,7 @@
 | Règle spéciale | Un tableau reste dans un seul chunk | Les tableaux des fiches sont petits ; les couper rendrait la citation inutilisable. |
 Le texte est extrait avec **PyMuPDF** (`page.get_text("text")`), ce qui donne un numéro de page 1-based. Le découpage respecte d'abord les sauts de page, puis les titres numérotés, puis la taille cible. Si une section dépasse la taille cible, elle est découpée avec chevauchement ; sinon, plusieurs petites sections de la même page peuvent être regroupées jusqu'à 900 caractères.
 
-`element_id` est déterministe : `{document_id}-p{page:02d}-{section_slug}-c{index:02d}`. Relancer l'ingestion sur le même corpus produit exactement les mêmes identifiants.
+`element_id` est déterministe et court : `ev_` suivi des 10 premiers caractères du SHA-256 de `{document_id}-p{page:02d}-{section_slug}-c{index:02d}`. La forme longue sert de base au hash ; l'identifiant court réduit le nombre de tokens générés par le modèle. Relancer l'ingestion sur le même corpus produit exactement les mêmes identifiants.
 
 ## 3. Schéma des métadonnées (payload Qdrant)
 
@@ -102,7 +102,7 @@ API :
 ## 9. Budgets, latence, journalisation
 
 - `MAX_MODEL_CALLS=6` par demande : 1 génération + 1 vérification preuves + 1 réparation maximum, large marge.
-- `REQUEST_TIMEOUT_S=60` configurable ; `OLLAMA_NUM_CTX=3072`, `OLLAMA_NUM_PREDICT=384`, `temperature=0.2`, `repeat_penalty=1.1`.
+- `REQUEST_TIMEOUT_S=60` configurable ; après mesure sur le 3B CPU, `OLLAMA_NUM_CTX=768`, `OLLAMA_NUM_PREDICT=80` pour la génération et `24` pour la vérification, `temperature=0.2`, `repeat_penalty=1.1`. Les passages sont tronqués à 180 caractères dans le prompt pour limiter le temps de pré-remplissage.
 - Latence mesurée dans le script d'évaluation : médiane et p95 sur 30 questions.
 - `logs/runs.jsonl` : `{ts, role, model, prompt_version, evidence_prompt_version, index_version, citation_ids, status, latency_ms, model_calls}` — aucun texte brut, aucun secret.
 

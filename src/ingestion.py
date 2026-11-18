@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import shutil
 import unicodedata
 import uuid
 from dataclasses import dataclass
@@ -101,7 +102,8 @@ def chunk_page(text: str, document_id: str, page: int, metadata: dict) -> list[C
         if not body:
             continue
         for index, part in enumerate(split_text(body)):
-            element_id = f"{document_id}-p{page:02d}-{slugify(section)}-c{index:02d}"
+            long_id = f"{document_id}-p{page:02d}-{slugify(section)}-c{index:02d}"
+            element_id = "ev_" + hashlib.sha256(long_id.encode("utf-8")).hexdigest()[:10]
             chunks.append(
                 Chunk(
                     text=part,
@@ -154,7 +156,12 @@ def extract_chunks(settings: Settings) -> tuple[list[Chunk], dict]:
                         },
                     )
                 )
-    params = {"chunk_size": CHUNK_SIZE, "chunk_overlap": CHUNK_OVERLAP, "embedding_model": settings.embedding_model}
+    params = {
+        "chunk_size": CHUNK_SIZE,
+        "chunk_overlap": CHUNK_OVERLAP,
+        "embedding_model": settings.embedding_model,
+        "element_id_scheme": "sha256_10",
+    }
     return chunks, params
 
 
@@ -171,19 +178,16 @@ def build_index(
     settings = settings or get_settings()
     chunks, params = extract_chunks(settings)
     index_version = compute_index_version(settings, params)
-    client = client or make_client(settings)
-
-    existing_version = None
-    if settings.index_meta_path.exists():
-        existing_version = json.loads(settings.index_meta_path.read_text(encoding="utf-8")).get("index_version")
-
-    if client.collection_exists(COLLECTION) and existing_version != index_version:
+    if client is None:
+        if settings.qdrant_path.exists():
+            shutil.rmtree(settings.qdrant_path)
+        client = make_client(settings)
+    elif client.collection_exists(COLLECTION):
         client.delete_collection(COLLECTION)
-    if not client.collection_exists(COLLECTION):
-        client.create_collection(
-            COLLECTION,
-            vectors_config=VectorParams(size=VECTOR_SIZE, distance=Distance.COSINE),
-        )
+    client.create_collection(
+        COLLECTION,
+        vectors_config=VectorParams(size=VECTOR_SIZE, distance=Distance.COSINE),
+    )
 
     model = embedder or get_embedder(settings)
     texts = [chunk.text for chunk in chunks]

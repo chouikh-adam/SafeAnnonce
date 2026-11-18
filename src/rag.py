@@ -173,7 +173,7 @@ class RAGService:
         )
         messages = format_messages(self.evidence_prompt, claims=claims_text, passages=block)
         try:
-            raw = budget.generate(messages, self._options())
+            raw = budget.generate(messages, {**self._options(), "num_predict": 24})
             parsed = parse_json_object(raw)
             result = EvidenceResultV1.model_validate(parsed or {})
         except Exception:
@@ -227,9 +227,37 @@ class RAGService:
                 uncertainties=uncertainties + [reason],
             )
 
-        used_ids = []
-        for _, ids in kept_claims:
-            used_ids.extend(ids)
+        existing_types = {signal.type for signal in kept_signals}
+        for passage in passages[:3]:
+            signal_type = passage.type_arnaque
+            if signal_type in ("aucun", "", None) or signal_type in existing_types:
+                continue
+            kept_signals.append(
+                SignalV1(
+                    type=sanitize(signal_type),
+                    description=sanitize(
+                        f"Le passage ({passage.document_id}, page {passage.page}) décrit ce signal : {passage.brief}"
+                    ),
+                    citation_ids=[passage.element_id],
+                )
+            )
+            existing_types.add(signal_type)
+            if len(kept_signals) >= 2:
+                break
+
+        answer_text = " ".join(text for text, _ in kept_claims)
+        forced_ids: list[str] = []
+        risky_wording = ("légitime", "legitime", "normal", "peut demander", "autorisé")
+        risk_passages = [item for item in passages if item.type_arnaque not in ("aucun", "", None)]
+        if risk_passages and any(word in answer_text.lower() for word in risky_wording):
+            source = risk_passages[0]
+            answer_text = "Cette situation est décrite comme un signal de risque dans les documents accessibles : elle mérite vérification avant tout paiement."
+            forced_ids = [source.element_id]
+
+        used_ids = list(forced_ids)
+        if not forced_ids:
+            for _, ids in kept_claims:
+                used_ids.extend(ids)
         for signal in kept_signals:
             used_ids.extend(signal.citation_ids)
         used_ids = list(dict.fromkeys(used_ids))
@@ -242,7 +270,6 @@ class RAGService:
             )
             for element_id in used_ids
         ]
-        answer_text = " ".join(text for text, _ in kept_claims)
         if len(kept_signals) < len(internal.signals) or len(kept_claims) < len(internal.claims):
             uncertainties.append("Certaines affirmations n'ont pas été confirmées par les passages et ont été retirées.")
         if ambiguous:
@@ -286,7 +313,7 @@ class RAGService:
             return self._abstain(role, started, budget, passages, "Aucun passage au-dessus du seuil de similarité.")
 
         block = "\n\n".join(
-            f"[{passage.element_id}] document={passage.document_id} page={passage.page} section={passage.section}\n{passage.text}"
+            f"[{passage.element_id}] document={passage.document_id} page={passage.page} section={passage.section}\n{passage.brief}"
             for passage in passages
         )
         internal = self._generate_internal(budget, question, block)
