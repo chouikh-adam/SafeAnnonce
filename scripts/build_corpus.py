@@ -161,6 +161,7 @@ def main() -> None:
             bottomMargin=MARGIN,
             title=doc["title"],
             author="SafeAnnonce — corpus synthétique",
+            invariant=1,
         ).build(markdown_to_flowables(markdown))
         print(f"{document_id}.pdf")
     write_readme()
