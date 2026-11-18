@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -163,6 +164,23 @@ def main() -> None:
         ).build(markdown_to_flowables(markdown))
         print(f"{document_id}.pdf")
     write_readme()
+    metadata = [
+        {
+            key: doc[key]
+            for key in (
+                "document_id",
+                "title",
+                "objet",
+                "categorie",
+                "type_arnaque",
+                "groupes_acces_autorises",
+            )
+        }
+        for doc in DOCUMENTS
+    ]
+    (PDF_DIR / "metadata.json").write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     print(f"documents={len(DOCUMENTS)}")
 
 

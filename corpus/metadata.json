@@ -1,0 +1,176 @@
+[
+  {
+    "document_id": "guide_general_prevention",
+    "title": "Guide général de prévention des arnaques en ligne",
+    "objet": "Principes généraux pour annonces et messageries",
+    "categorie": "general",
+    "type_arnaque": "aucun",
+    "groupes_acces_autorises": [
+      "user",
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "fiche_acompte_avant_visite",
+    "title": "Fiche — acompte demandé avant visite",
+    "objet": "Repérer une demande d'acompte avant toute rencontre",
+    "categorie": "general",
+    "type_arnaque": "acompte_avant_visite",
+    "groupes_acces_autorises": [
+      "user",
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "fiche_prix_bas_urgence",
+    "title": "Fiche — prix anormalement bas avec urgence",
+    "objet": "Distinguer bonne affaire et pression artificielle",
+    "categorie": "general",
+    "type_arnaque": "prix_bas_urgence",
+    "groupes_acces_autorises": [
+      "user",
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "fiche_faux_vendeur_distance",
+    "title": "Fiche — faux vendeur à distance",
+    "objet": "Repérer transporteur fictif et refus de rencontre",
+    "categorie": "general",
+    "type_arnaque": "faux_vendeur_distance",
+    "groupes_acces_autorises": [
+      "user",
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "fiche_faux_lien_paiement_livraison",
+    "title": "Fiche — faux lien de paiement ou de livraison",
+    "objet": "Vérifier les liens reçus dans une messagerie",
+    "categorie": "general",
+    "type_arnaque": "faux_lien_paiement_livraison",
+    "groupes_acces_autorises": [
+      "user",
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "fiche_fausse_preuve_paiement",
+    "title": "Fiche — fausse preuve de paiement",
+    "objet": "Ne pas se fier à une capture de virement",
+    "categorie": "general",
+    "type_arnaque": "fausse_preuve_paiement",
+    "groupes_acces_autorises": [
+      "user",
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "fiche_annonce_copiee",
+    "title": "Fiche — annonce copiée",
+    "objet": "Repérer texte et photos réutilisés sous plusieurs comptes",
+    "categorie": "general",
+    "type_arnaque": "annonce_copiee",
+    "groupes_acces_autorises": [
+      "user",
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "guide_voitures_occasion",
+    "title": "Guide — voitures d'occasion",
+    "objet": "Vérifications avant d'acheter une voiture d'occasion",
+    "categorie": "voitures",
+    "type_arnaque": "aucun",
+    "groupes_acces_autorises": [
+      "user",
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "guide_telephones_electronique",
+    "title": "Guide — téléphones et électronique",
+    "objet": "Vérifications avant d'acheter un téléphone ou un appareil électronique",
+    "categorie": "telephones",
+    "type_arnaque": "aucun",
+    "groupes_acces_autorises": [
+      "user",
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "guide_location_immobiliere",
+    "title": "Guide — location immobilière",
+    "objet": "Vérifications avant de louer un logement",
+    "categorie": "immobilier",
+    "type_arnaque": "aucun",
+    "groupes_acces_autorises": [
+      "user",
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "fiche_paiement_securise",
+    "title": "Fiche — paiement sécurisé",
+    "objet": "Choisir un moyen de paiement traçable",
+    "categorie": "paiement",
+    "type_arnaque": "aucun",
+    "groupes_acces_autorises": [
+      "user",
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "fiche_remise_main_propre",
+    "title": "Fiche — remise en main propre",
+    "objet": "Organiser une rencontre et une vérification sereines",
+    "categorie": "paiement",
+    "type_arnaque": "aucun",
+    "groupes_acces_autorises": [
+      "user",
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "fiche_contre_exemples_legitimes",
+    "title": "Fiche — contre-exemples légitimes",
+    "objet": "Éviter de confondre signal de risque et certitude",
+    "categorie": "general",
+    "type_arnaque": "aucun",
+    "groupes_acces_autorises": [
+      "user",
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "fiche_comment_signaler",
+    "title": "Fiche — comment signaler une annonce",
+    "objet": "Procédure générique de signalement",
+    "categorie": "procedure",
+    "type_arnaque": "aucun",
+    "groupes_acces_autorises": [
+      "user",
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "mod_proc_traitement_signalements",
+    "title": "[MODERATEUR] Procédure interne de traitement des signalements",
+    "objet": "Procédure interne fictive de modération",
+    "categorie": "moderation",
+    "type_arnaque": "aucun",
+    "groupes_acces_autorises": [
+      "moderator"
+    ]
+  },
+  {
+    "document_id": "mod_grille_priorisation",
+    "title": "[MODERATEUR] Grille de priorisation fictive",
+    "objet": "Grille interne fictive de priorisation",
+    "categorie": "moderation",
+    "type_arnaque": "aucun",
+    "groupes_acces_autorises": [
+      "moderator"
+    ]
+  }
+]
