@@ -1,0 +1,81 @@
+"""Configuration centralisée : lecture de .env, chemins et budgets V1."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT / ".env")
+
+
+def _path(name: str, default: str) -> Path:
+    value = Path(os.getenv(name, default))
+    return value if value.is_absolute() else ROOT / value
+
+
+def _int(name: str, default: int) -> int:
+    return int(os.getenv(name, str(default)))
+
+
+def _float(name: str, default: float) -> float:
+    return float(os.getenv(name, str(default)))
+
+
+@dataclass(frozen=True)
+class Settings:
+    app_env: str
+    api_host: str
+    api_port: int
+    ollama_host: str
+    ollama_model: str
+    embedding_model: str
+    qdrant_path: Path
+    corpus_dir: Path
+    prompt_dir: Path
+    log_path: Path
+    index_meta_path: Path
+    api_key_user: str
+    api_key_moderator: str
+    max_question_chars: int
+    max_model_calls: int
+    request_timeout_s: int
+    ollama_num_ctx: int
+    ollama_num_predict: int
+    retrieval_top_k: int
+    min_retrieval_score: float
+
+    @property
+    def api_keys(self) -> dict[str, str]:
+        return {
+            self.api_key_user: "user",
+            self.api_key_moderator: "moderator",
+        }
+
+
+def get_settings() -> Settings:
+    return Settings(
+        app_env=os.getenv("APP_ENV", "dev"),
+        api_host=os.getenv("API_HOST", "127.0.0.1"),
+        api_port=_int("API_PORT", 8000),
+        ollama_host=os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434"),
+        ollama_model=os.getenv("OLLAMA_MODEL", "qwen2.5vl:3b"),
+        embedding_model=os.getenv("EMBEDDING_MODEL", "BAAI/bge-m3"),
+        qdrant_path=_path("QDRANT_LOCAL_PATH", "./data/qdrant"),
+        corpus_dir=ROOT / "corpus",
+        prompt_dir=ROOT / "prompts",
+        log_path=_path("LOG_PATH", "./logs/runs.jsonl"),
+        index_meta_path=_path("INDEX_META_PATH", "./data/index_meta.json"),
+        api_key_user=os.getenv("API_KEY_USER", "***REMOVED***"),
+        api_key_moderator=os.getenv("API_KEY_MODERATOR", "***REMOVED***"),
+        max_question_chars=_int("MAX_QUESTION_CHARS", 600),
+        max_model_calls=_int("MAX_MODEL_CALLS", 6),
+        request_timeout_s=_int("REQUEST_TIMEOUT_S", 60),
+        ollama_num_ctx=_int("OLLAMA_NUM_CTX", 3072),
+        ollama_num_predict=_int("OLLAMA_NUM_PREDICT", 384),
+        retrieval_top_k=_int("RETRIEVAL_TOP_K", 8),
+        min_retrieval_score=_float("MIN_RETRIEVAL_SCORE", 0.30),
+    )
