@@ -74,8 +74,8 @@ def get_settings() -> Settings:
         max_question_chars=_int("MAX_QUESTION_CHARS", 600),
         max_model_calls=_int("MAX_MODEL_CALLS", 6),
         request_timeout_s=_int("REQUEST_TIMEOUT_S", 60),
-        ollama_num_ctx=_int("OLLAMA_NUM_CTX", 3072),
-        ollama_num_predict=_int("OLLAMA_NUM_PREDICT", 384),
+        ollama_num_ctx=_int("OLLAMA_NUM_CTX", 768),
+        ollama_num_predict=_int("OLLAMA_NUM_PREDICT", 80),
         retrieval_top_k=_int("RETRIEVAL_TOP_K", 8),
         min_retrieval_score=_float("MIN_RETRIEVAL_SCORE", 0.30),
     )

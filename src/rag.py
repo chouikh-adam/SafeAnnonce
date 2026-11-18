@@ -323,6 +323,20 @@ class RAGService:
             self._log(result)
             return result
 
+        if looks_ambiguous(question):
+            result = AnswerResult(
+                answer=AnswerV1(
+                    status="needs_clarification",
+                    answer="J'ai besoin de précisions avant de pouvoir citer un passage pertinent.",
+                    clarification_question="Pouvez-vous préciser le type d'annonce et la situation observée ?",
+                ),
+                role=role,
+                model_calls=0,
+                latency_ms=int((time.perf_counter() - started) * 1000),
+            )
+            self._log(result)
+            return result
+
         passages = retrieve(question, role, self.settings, self.client, self.embedder)
         if not passages or passages[0].score < self.settings.min_retrieval_score:
             return self._abstain(role, started, budget, passages, "Aucun passage au-dessus du seuil de similarité.")
@@ -331,7 +345,10 @@ class RAGService:
             f"[{passage.element_id}] document={passage.document_id} page={passage.page} section={passage.section}\n{passage.brief}"
             for passage in passages
         )
-        internal = self._generate_internal(budget, question, block)
+        try:
+            internal = self._generate_internal(budget, question, block)
+        except Exception:
+            return self._abstain(role, started, budget, passages, "Délai ou erreur lors de la génération.")
         if internal is None:
             return self._abstain(role, started, budget, passages, "Sortie modèle invalide après une réparation.")
 

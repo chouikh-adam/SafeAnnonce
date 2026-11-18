@@ -23,7 +23,7 @@ def test_abstention_when_no_source(settings):
         embedder=HashEmbedder(),
         enable_logging=False,
     )
-    result = service.answer("Quelle est la recette secrète du chef fictif pour ce plat imaginaire ?", settings.api_key_user)
+    result = service.answer("Quel est le prix de la recette secrète du chef fictif ?", settings.api_key_user)
     assert result.answer.status == "abstained"
     assert result.answer.citations == []
     assert result.model_calls == 0

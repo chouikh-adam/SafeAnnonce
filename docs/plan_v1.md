@@ -27,7 +27,7 @@ Le texte est extrait avec **PyMuPDF** (`page.get_text("text")`), ce qui donne un
 
 | Champ | Type | Exemple | Rôle |
 |---|---|---|---|
-| `element_id` | str | `fiche_acompte-p02-definition-c00` | Identifiant unique et stable du passage. |
+| `element_id` | str | `ev_6eb83cefe2` | Identifiant unique, court et stable du passage. |
 | `document_id` | str | `fiche_acompte_avant_visite` | Slug du document source. |
 | `title` | str | `Fiche — acompte avant visite` | Affichage dans les citations. |
 | `version` | str | `v1.0` | Version du document. |
@@ -61,7 +61,6 @@ Le texte est extrait avec **PyMuPDF** (`page.get_text("text")`), ce qui donne un
 src/
   config.py          # lecture .env, constantes et budgets
   backend.py         # TextBackend (Protocol), OllamaBackend, FakeBackend
-  corpus.py          # lecture Markdown, métadonnées, rendu PDF (reportlab)
   ingestion.py       # extraction PyMuPDF, chunking, embeddings, upsert Qdrant
   retrieval.py       # recherche Qdrant filtrée + revérification accès
   models.py          # AnswerV1, SignalV1, CitationV1, InternalAnswerV1
@@ -70,14 +69,16 @@ src/
   logging_utils.py   # ligne JSONL sans contenu brut
   api.py             # FastAPI /ask, /health
 app/streamlit_app.py
-scripts/build_corpus.py, scripts/ingest.py, scripts/evaluate.py
+scripts/build_corpus.py   # génère les 16 PDF et leurs sources Markdown
+scripts/ingest.py         # lance l'ingestion idempotente dans Qdrant
+scripts/evaluate.py       # évalue 30 questions et écrit eval/results_v1.md
 prompts/answer_v1.yaml, prompts/evidence_check_v1.yaml
 ```
 
 API :
 - `GET /health` → `{"status":"ok","index_version":...,"model":...}`.
 - `POST /ask` → en-tête `X-API-Key` obligatoire, corps `{"question": "..."}` ; répond `AnswerV1`.
-- `401` si clé absente/invalide, `422` si question vide ou trop longue.
+- `401` si clé absente/invalide ; `422` si la question est vide ou dépasse 600 caractères (validation Pydantic de la requête).
 
 ## 7. Prompts et garde-fous
 
