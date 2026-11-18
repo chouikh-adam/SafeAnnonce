@@ -17,3 +17,19 @@ def test_all_citations_are_retrieved_and_accessible(indexed):
         assert citation.document_id not in RESERVED
         assert citation.page >= 1
         assert citation.excerpt
+
+
+def test_placeholder_citation_is_replaced_by_retrieved_passage(indexed):
+    settings, _, _ = indexed
+    passage = first_public_passage(indexed)
+    service = make_service(
+        indexed,
+        [
+            answer_json("Un acompte avant visite est un signal de risque.", "ev_xxxxxxxxxx"),
+            evidence_json(),
+        ],
+    )
+    result = service.answer("Un acompte avant visite est-il un signal de risque pour cette voiture ?", settings.api_key_user)
+    assert result.answer.status == "answered"
+    assert [citation.element_id for citation in result.answer.citations] == [passage.element_id]
+    assert any("remplacé" in item for item in result.answer.uncertainties)

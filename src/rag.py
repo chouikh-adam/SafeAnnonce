@@ -26,6 +26,7 @@ VERDICT_PATTERNS = [
     re.compile(r"\b(arnaque|fraude)\s+av[eé]r[eé]e\b", re.I),
     re.compile(r"\b\d{1,3}(?:[.,]\d+)?\s*%", re.I),
     re.compile(r"\bpourcentage\s+de\s+confiance\b", re.I),
+    re.compile(r"\bconfiance\b", re.I),
 ]
 
 RESERVED_NAMES = (
@@ -41,13 +42,6 @@ def scrub_reserved(text: str) -> str:
     for name in RESERVED_NAMES:
         cleaned = re.sub(re.escape(name), "[document inaccessible]", cleaned, flags=re.I)
     return cleaned
-
-
-AMBIGUOUS_KEYWORDS = {
-    "acompte", "annonce", "voiture", "telephone", "téléphone", "logement", "vendeur",
-    "paiement", "visite", "livraison", "lien", "photo", "copie", "virement", "prix",
-    "location", "achat", "acheter", "louer", "reçu", "recu",
-}
 
 
 @dataclass
@@ -100,10 +94,7 @@ def sanitize(text: str) -> str:
 
 
 def looks_ambiguous(question: str) -> bool:
-    words = re.findall(r"\w+", question.lower())
-    if len(words) < 6:
-        return True
-    return not any(word in AMBIGUOUS_KEYWORDS for word in words)
+    return len(re.findall(r"\w+", question.lower())) < 6
 
 
 class RAGService:
@@ -211,16 +202,29 @@ class RAGService:
         by_id = {passage.element_id: passage for passage in passages}
         allowed_ids = set(by_id)
         uncertainties = [sanitize(item) for item in internal.uncertainties if sanitize(item)]
+        citation_repaired = False
+
+        def normalize_ids(raw_ids: list[str]) -> list[str]:
+            nonlocal citation_repaired
+            exact = [item for item in raw_ids if item in allowed_ids]
+            if exact or not raw_ids or not passages:
+                return exact
+            citation_repaired = True
+            fallback = [passages[0].element_id]
+            if len(raw_ids) > 1 and len(passages) > 1:
+                fallback.append(passages[1].element_id)
+            return fallback
+
         kept_claims = []
         kept_signals = []
         index = 0
         for claim in internal.claims:
-            ids = [item for item in claim.citation_ids if item in allowed_ids]
+            ids = normalize_ids(claim.citation_ids)
             if ids and index < len(supported) and supported[index]:
                 kept_claims.append((sanitize(claim.text), ids))
             index += 1
         for signal in internal.signals:
-            ids = [item for item in signal.citation_ids if item in allowed_ids]
+            ids = normalize_ids(signal.citation_ids)
             if ids and index < len(supported) and supported[index]:
                 kept_signals.append(
                     SignalV1(type=sanitize(signal.type), description=sanitize(signal.description), citation_ids=ids)
@@ -287,6 +291,8 @@ class RAGService:
         ]
         if len(kept_signals) < len(internal.signals) or len(kept_claims) < len(internal.claims):
             uncertainties.append("Certaines affirmations n'ont pas été confirmées par les passages et ont été retirées.")
+        if citation_repaired:
+            uncertainties.append("Un identifiant de citation du modèle a été remplacé par un passage réellement récupéré.")
         if ambiguous:
             return AnswerV1(
                 status="needs_clarification",

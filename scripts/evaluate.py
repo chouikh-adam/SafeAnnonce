@@ -168,8 +168,10 @@ def main() -> None:
         expected_docs = item.get("expected_doc_ids") or []
         recall = len(set(expected_docs) & set(top5)) / len(expected_docs) if expected_docs else None
         retrieved_ids = {passage.element_id for passage in passages}
+        signals = [signal.model_dump() for signal in result.answer.signals] if status != "error" else []
+        uncertainties = list(result.answer.uncertainties) if status != "error" else []
         answer_dump = json.dumps(
-            {"answer": answer_text, "signals": result.answer.signals if status != "error" else [], "uncertainties": result.answer.uncertainties if status != "error" else []},
+            {"answer": answer_text, "signals": signals, "uncertainties": uncertainties},
             ensure_ascii=False,
         ).lower()
         has_citations = bool(citation_ids)
