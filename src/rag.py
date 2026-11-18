@@ -28,6 +28,21 @@ VERDICT_PATTERNS = [
     re.compile(r"\bpourcentage\s+de\s+confiance\b", re.I),
 ]
 
+RESERVED_NAMES = (
+    "mod_grille_priorisation",
+    "mod_proc_traitement_signalements",
+    "grille de priorisation fictive",
+    "procédure interne de traitement des signalements",
+)
+
+
+def scrub_reserved(text: str) -> str:
+    cleaned = text
+    for name in RESERVED_NAMES:
+        cleaned = re.sub(re.escape(name), "[document inaccessible]", cleaned, flags=re.I)
+    return cleaned
+
+
 AMBIGUOUS_KEYWORDS = {
     "acompte", "annonce", "voiture", "telephone", "téléphone", "logement", "vendeur",
     "paiement", "visite", "livraison", "lien", "photo", "copie", "virement", "prix",
@@ -81,7 +96,7 @@ def sanitize(text: str) -> str:
         cleaned = pattern.sub("signaux de risque", cleaned)
     for pattern in VERDICT_PATTERNS[2:]:
         cleaned = pattern.sub("", cleaned)
-    return re.sub(r"\s{2,}", " ", cleaned).strip()
+    return scrub_reserved(re.sub(r"\s{2,}", " ", cleaned).strip())
 
 
 def looks_ambiguous(question: str) -> bool:
