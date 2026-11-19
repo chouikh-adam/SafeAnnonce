@@ -17,7 +17,7 @@ def test_resolve_role(settings):
 
 def test_api_rejects_missing_and_invalid_keys(indexed, monkeypatch):
     passage = first_public_passage(indexed)
-    service = make_service(indexed, [answer_json("Signal à vérifier.", passage.element_id), evidence_json()])
+    service = make_service(indexed, [answer_json("Un acompte avant visite mérite vérification.", passage.element_id), evidence_json()])
     monkeypatch.setattr(api, "_service", service)
     client = TestClient(api.app)
 

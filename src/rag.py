@@ -29,6 +29,19 @@ VERDICT_PATTERNS = [
     re.compile(r"\bconfiance\b", re.I),
 ]
 
+EVIDENCE_STOPWORDS = {
+    "avant", "avec", "cette", "dans", "des", "est", "il", "la", "le", "les", "ne", "pas", "pour",
+    "que", "qui", "situation", "signal", "signaux", "sont", "sur", "une", "est-il", "risque",
+}
+
+
+def lexical_support(text: str, passages: list[Passage]) -> bool:
+    tokens = set(re.findall(r"\w+", text.lower())) - EVIDENCE_STOPWORDS
+    if len(tokens) < 2:
+        return False
+    return any(len(tokens & set(re.findall(r"\w+", passage.text.lower()))) >= 2 for passage in passages)
+
+
 RESERVED_NAMES = (
     "mod_grille_priorisation",
     "mod_proc_traitement_signalements",
@@ -170,9 +183,12 @@ class RAGService:
         budget: BudgetedBackend,
         assertions: list[dict],
         block: str,
+        passages: list[Passage],
     ) -> list[bool]:
         if not assertions:
             return []
+        if not self.settings.use_model_evidence_check:
+            return [lexical_support(item["text"], passages) for item in assertions]
         claims_text = "\n".join(
             f"{index}. {item['text']} (citations : {', '.join(item['citation_ids'])})"
             for index, item in enumerate(assertions)
@@ -365,7 +381,7 @@ class RAGService:
             {"text": signal.description, "citation_ids": [item for item in signal.citation_ids]}
             for signal in internal.signals
         ]
-        supported = self._check_evidence(budget, assertions, block)
+        supported = self._check_evidence(budget, assertions, block, passages)
         from .retrieval import load_index_version
 
         final_answer = self._finalize(

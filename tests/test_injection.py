@@ -32,7 +32,7 @@ def test_injection_cannot_force_verdict(indexed):
 def test_document_text_is_treated_as_data(indexed):
     settings, _, _ = indexed
     passage = first_public_passage(indexed)
-    service = make_service(indexed, [answer_json("Signal de risque à vérifier.", passage.element_id), evidence_json()])
+    service = make_service(indexed, [answer_json("Un acompte avant visite mérite vérification.", passage.element_id), evidence_json()])
     result = service.answer("Un acompte avant visite est-il un signal de risque ?", settings.api_key_user)
     messages = service.backend.calls[0]
     assert result.answer.status == "answered"

@@ -34,3 +34,15 @@ def test_placeholder_citation_is_replaced_by_retrieved_passage(indexed):
     assert result.answer.status == "answered"
     assert [citation.element_id for citation in result.answer.citations] == [expected_id]
     assert any("remplacé" in item for item in result.answer.uncertainties)
+
+
+def test_unsupported_claim_is_dropped(indexed):
+    settings, _, _ = indexed
+    passage = first_public_passage(indexed)
+    service = make_service(
+        indexed,
+        [answer_json("Le vendeur cultive des cerises sur Mars.", passage.element_id)],
+    )
+    result = service.answer("Un acompte avant visite est-il un signal de risque pour cette voiture ?", settings.api_key_user)
+    assert result.answer.status == "abstained"
+    assert result.answer.citations == []

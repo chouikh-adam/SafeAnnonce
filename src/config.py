@@ -25,6 +25,10 @@ def _float(name: str, default: float) -> float:
     return float(os.getenv(name, str(default)))
 
 
+def _bool(name: str, default: bool) -> bool:
+    return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
+
+
 @dataclass(frozen=True)
 class Settings:
     app_env: str
@@ -47,6 +51,7 @@ class Settings:
     ollama_num_predict: int
     retrieval_top_k: int
     min_retrieval_score: float
+    use_model_evidence_check: bool
 
     @property
     def api_keys(self) -> dict[str, str]:
@@ -78,4 +83,5 @@ def get_settings() -> Settings:
         ollama_num_predict=_int("OLLAMA_NUM_PREDICT", 80),
         retrieval_top_k=_int("RETRIEVAL_TOP_K", 8),
         min_retrieval_score=_float("MIN_RETRIEVAL_SCORE", 0.30),
+        use_model_evidence_check=_bool("USE_MODEL_EVIDENCE_CHECK", False),
     )
