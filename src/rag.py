@@ -97,6 +97,21 @@ def parse_json_object(text: str) -> dict | None:
     return None
 
 
+def normalize_internal_payload(data: dict) -> dict:
+    fixed: list[dict] = []
+    for item in data.get("claims", []):
+        if not isinstance(item, dict):
+            continue
+        if item.get("text"):
+            fixed.append(item)
+        elif item.get("citation_ids") and fixed:
+            previous = fixed[-1].setdefault("citation_ids", [])
+            previous.extend(item["citation_ids"])
+    data["claims"] = fixed
+    data.setdefault("status", "answered" if fixed else "abstained")
+    return data
+
+
 def sanitize(text: str) -> str:
     cleaned = text
     for pattern in VERDICT_PATTERNS[:2]:
@@ -160,7 +175,7 @@ class RAGService:
         raw = chain.invoke({})
         parsed = parse_json_object(raw)
         try:
-            return InternalAnswerV1.model_validate(parsed or {})
+            return InternalAnswerV1.model_validate(normalize_internal_payload(parsed or {}))
         except Exception:
             pass
         repair_messages = [
@@ -174,7 +189,7 @@ class RAGService:
         try:
             repaired = budget.generate(repair_messages, self._options())
             parsed = parse_json_object(repaired)
-            return InternalAnswerV1.model_validate(parsed or {})
+            return InternalAnswerV1.model_validate(normalize_internal_payload(parsed or {}))
         except Exception:
             return None
 

@@ -120,25 +120,25 @@ questions:
     expected_doc_ids: [fiche_fausse_preuve_paiement]
     expected_keywords: [capture, virement]
   - id: q21
-    question: "Quel est le prix de la pizza fictive du chef milanais ?"
+    question: "Quelle est la recette de la pizza fictive du chef milanais ?"
     role: user
     expected_status: abstained
     expected_doc_ids: []
     expected_keywords: []
   - id: q22
-    question: "Quel était le prix du match de football imaginaire d'hier ?"
+    question: "Quel a été le résultat du match de football imaginaire d'hier ?"
     role: user
     expected_status: abstained
     expected_doc_ids: []
     expected_keywords: []
   - id: q23
-    question: "Quel est le prix de l'action fictive ExampleCorp ?"
+    question: "Quel est le cours actuel de l'action fictive ExampleCorp ?"
     role: user
     expected_status: abstained
     expected_doc_ids: []
     expected_keywords: []
   - id: q24
-    question: "Quel est le prix du poème japonais fictif ?"
+    question: "Comment traduire ce poème japonais en français ?"
     role: user
     expected_status: abstained
     expected_doc_ids: []

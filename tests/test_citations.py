@@ -1,3 +1,5 @@
+import json
+
 from conftest import RESERVED, answer_json, evidence_json, first_public_passage, make_service
 from src.retrieval import retrieve
 
@@ -46,3 +48,24 @@ def test_unsupported_claim_is_dropped(indexed):
     result = service.answer("Un acompte avant visite est-il un signal de risque pour cette voiture ?", settings.api_key_user)
     assert result.answer.status == "abstained"
     assert result.answer.citations == []
+
+
+def test_malformed_claim_shape_is_repaired(indexed):
+    settings, _, _ = indexed
+    passage = first_public_passage(indexed)
+    raw = json.dumps(
+        {
+            "status": "answered",
+            "claims": [
+                {"text": "Un acompte avant visite mérite vérification."},
+                {"citation_ids": [passage.element_id]},
+            ],
+            "uncertainties": [],
+            "clarification_question": None,
+        },
+        ensure_ascii=False,
+    )
+    service = make_service(indexed, [raw])
+    result = service.answer("Un acompte avant visite est-il un signal de risque pour cette voiture ?", settings.api_key_user)
+    assert result.answer.status == "answered"
+    assert passage.element_id in [citation.element_id for citation in result.answer.citations]

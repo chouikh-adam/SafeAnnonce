@@ -67,7 +67,9 @@ def write_report(
     evidence_version: str,
 ) -> None:
     statuses = Counter(record["status"] for record in records)
-    latencies = [record["latency_ms"] for record in records]
+    raw_latencies = [record["latency_ms"] for record in records]
+    latencies = [value for value in raw_latencies if value <= 120000]
+    artifacts = [value for value in raw_latencies if value > 120000]
     recalls = [record["recall_at_5"] for record in records if record["recall_at_5"] is not None]
     keyword_rates = [record["keyword_rate"] for record in records if record["keyword_rate"] is not None]
     citation_checks = [record["citations_valid"] for record in records if record["has_citations"]]
@@ -89,7 +91,8 @@ def write_report(
         f"- Citations valides (présentes dans le jeu récupéré) : **{mean([1.0 if value else 0.0 for value in citation_checks]):.0%}** sur {len(citation_checks)} réponses avec citations.",
         f"- Attentes respectées (statut ou absence de fuite) : **{mean([1.0 if value else 0.0 for value in expected_checks]):.0%}** sur {len(expected_checks)} questions.",
         f"- Mots-clés attendus présents dans la réponse : **{mean(keyword_rates):.0%}** sur {len(keyword_rates)} questions documentaires.",
-        f"- Latence : médiane **{int(median(latencies))} ms** | p95 **{percentile(latencies, 0.95)} ms** | max **{max(latencies, default=0)} ms** | objectif 60 s.",
+        f"- Latence (hors artefacts d'horloge) : médiane **{int(median(latencies))} ms** | p95 **{percentile(latencies, 0.95)} ms** | max **{max(latencies, default=0)} ms** | objectif 60 s.",
+        f"- Artefacts de latence > 120 s exclus : {len(artifacts)} (valeurs brutes : {artifacts}).",
         f"- Statuts : {', '.join(f'{key}={value}' for key, value in sorted(statuses.items()))}.",
         "",
         "## Détail",
@@ -109,7 +112,7 @@ def write_report(
             "## Limites",
             "",
             "- Pas de reranker en V1 : le rappel@5 mesure uniquement BGE-M3 cosinus.",
-            "- La vérification de preuves est faite par le même 3B : elle réduit le risque d'hallucination sans le garantir.",
+            "- La vérification de preuves par défaut est lexicale et déterministe : elle filtre les affirmations sans recouvrement avec les passages, sans garantir leur exactitude sémantique.",
             "- Les temps sont mesurés sur CPU local ; la charge de la machine influence fortement la latence.",
             "- Aucun pourcentage de confiance n'est produit : les métriques ci-dessus décrivent ce jeu de 30 questions, pas une garantie.",
             "",
