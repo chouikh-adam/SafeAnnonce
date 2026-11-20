@@ -80,8 +80,8 @@ def get_settings() -> Settings:
         max_model_calls=_int("MAX_MODEL_CALLS", 6),
         request_timeout_s=_int("REQUEST_TIMEOUT_S", 60),
         ollama_num_ctx=_int("OLLAMA_NUM_CTX", 768),
-        ollama_num_predict=_int("OLLAMA_NUM_PREDICT", 80),
+        ollama_num_predict=_int("OLLAMA_NUM_PREDICT", 120),
         retrieval_top_k=_int("RETRIEVAL_TOP_K", 8),
-        min_retrieval_score=_float("MIN_RETRIEVAL_SCORE", 0.30),
+        min_retrieval_score=_float("MIN_RETRIEVAL_SCORE", 0.45),
         use_model_evidence_check=_bool("USE_MODEL_EVIDENCE_CHECK", False),
     )

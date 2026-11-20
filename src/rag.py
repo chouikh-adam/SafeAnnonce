@@ -30,8 +30,13 @@ VERDICT_PATTERNS = [
 ]
 
 EVIDENCE_STOPWORDS = {
-    "avant", "avec", "cette", "dans", "des", "est", "il", "la", "le", "les", "ne", "pas", "pour",
-    "que", "qui", "situation", "signal", "signaux", "sont", "sur", "une", "est-il", "risque",
+    "a", "actuel", "actuelle", "après", "avant", "avec", "aux", "au", "ce", "ces", "cette", "comme",
+    "concernant", "d", "dans", "de", "des", "dont", "du", "elle", "en", "est", "et", "fourni", "fournie",
+    "fournies", "fournis", "hors", "il", "ils", "je", "l", "la", "le", "les", "leur", "leurs", "là",
+    "ma", "mais", "mes", "moins", "mon", "n", "ne", "nos", "notre", "nous", "on", "où", "ou", "par",
+    "pas", "passage", "passages", "plus", "pour", "qu", "que", "qui", "quoi", "risque", "risques", "s",
+    "sa", "se", "ses", "si", "signal", "signaux", "situation", "son", "sur", "t", "très", "un", "une",
+    "vos", "votre", "vous", "y", "à", "ça",
 }
 
 
@@ -97,6 +102,18 @@ def parse_json_object(text: str) -> dict | None:
     return None
 
 
+def parse_internal_payload(text: str) -> dict | None:
+    decoder = json.JSONDecoder()
+    for match in re.finditer(r"\{", text):
+        try:
+            value, _ = decoder.raw_decode(text[match.start() :])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict) and {"status", "claims"}.issubset(value):
+            return value
+    return None
+
+
 def normalize_internal_payload(data: dict) -> dict:
     fixed: list[dict] = []
     for item in data.get("claims", []):
@@ -108,7 +125,6 @@ def normalize_internal_payload(data: dict) -> dict:
             previous = fixed[-1].setdefault("citation_ids", [])
             previous.extend(item["citation_ids"])
     data["claims"] = fixed
-    data.setdefault("status", "answered" if fixed else "abstained")
     return data
 
 
@@ -173,7 +189,7 @@ class RAGService:
             RunnableLambda(lambda msgs: budget.generate(msgs, self._options())),
         )
         raw = chain.invoke({})
-        parsed = parse_json_object(raw)
+        parsed = parse_internal_payload(raw)
         try:
             return InternalAnswerV1.model_validate(normalize_internal_payload(parsed or {}))
         except Exception:
@@ -182,13 +198,14 @@ class RAGService:
             {"role": "system", "content": self.answer_prompt["system"]},
             {
                 "role": "user",
-                "content": "La réponse précédente n'était pas un JSON valide. Corrige-la en respectant exactement le schéma. "
-                + raw[:1500],
+                "content": "La réponse précédente n'était pas un JSON valide et complet. Réécris-la entièrement avec les clés status et claims, une seule affirmation courte et un element_id réel. "
+                + raw[:1200],
             },
         ]
+        repair_options = {**self._options(), "num_predict": min(self.settings.ollama_num_predict * 2, 200)}
         try:
-            repaired = budget.generate(repair_messages, self._options())
-            parsed = parse_json_object(repaired)
+            repaired = budget.generate(repair_messages, repair_options)
+            parsed = parse_internal_payload(repaired)
             return InternalAnswerV1.model_validate(normalize_internal_payload(parsed or {}))
         except Exception:
             return None
@@ -199,11 +216,30 @@ class RAGService:
         assertions: list[dict],
         block: str,
         passages: list[Passage],
-    ) -> list[bool]:
+        internal: InternalAnswerV1,
+    ) -> tuple[list[bool], int]:
         if not assertions:
-            return []
+            return [], 0
         if not self.settings.use_model_evidence_check:
-            return [lexical_support(item["text"], passages) for item in assertions]
+            by_id = {passage.element_id: passage for passage in passages}
+            results: list[bool] = []
+            repairs = 0
+            targets = [*internal.claims, *internal.signals]
+            for index, item in enumerate(assertions):
+                cited = [by_id[element_id] for element_id in item["citation_ids"] if element_id in by_id]
+                if lexical_support(item["text"], cited or passages):
+                    results.append(True)
+                    continue
+                supporters = [passage for passage in passages if lexical_support(item["text"], [passage])]
+                if supporters and index < len(targets):
+                    replacement = supporters[0].element_id
+                    item["citation_ids"] = [replacement]
+                    targets[index].citation_ids = [replacement]
+                    repairs += 1
+                    results.append(True)
+                    continue
+                results.append(False)
+            return results, repairs
         claims_text = "\n".join(
             f"{index}. {item['text']} (citations : {', '.join(item['citation_ids'])})"
             for index, item in enumerate(assertions)
@@ -214,12 +250,12 @@ class RAGService:
             parsed = parse_json_object(raw)
             result = EvidenceResultV1.model_validate(parsed or {})
         except Exception:
-            return [False] * len(assertions)
+            return [False] * len(assertions), 0
         supported = [False] * len(assertions)
         for verdict in result.verdicts:
             if 0 <= verdict.claim_index < len(supported):
                 supported[verdict.claim_index] = verdict.verdict == "SUPPORTED"
-        return supported
+        return supported, 0
 
     def _finalize(
         self,
@@ -396,7 +432,7 @@ class RAGService:
             {"text": signal.description, "citation_ids": [item for item in signal.citation_ids]}
             for signal in internal.signals
         ]
-        supported = self._check_evidence(budget, assertions, block, passages)
+        supported, citation_repairs = self._check_evidence(budget, assertions, block, passages, internal)
         from .retrieval import load_index_version
 
         final_answer = self._finalize(
@@ -407,6 +443,10 @@ class RAGService:
             looks_ambiguous(question),
             "Vérification de preuves négative.",
         )
+        if citation_repairs:
+            final_answer.uncertainties.append(
+                "Une citation du modèle a été remplacée par un passage qui soutient mieux l'affirmation."
+            )
         result = AnswerResult(
             answer=final_answer,
             role=role,

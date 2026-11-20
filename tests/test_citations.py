@@ -69,3 +69,21 @@ def test_malformed_claim_shape_is_repaired(indexed):
     result = service.answer("Un acompte avant visite est-il un signal de risque pour cette voiture ?", settings.api_key_user)
     assert result.answer.status == "answered"
     assert passage.element_id in [citation.element_id for citation in result.answer.citations]
+
+
+def test_truncated_answer_is_repaired(indexed):
+    settings, _, _ = indexed
+    passage = first_public_passage(indexed)
+    claim = "Un acompte avant visite est un signal de risque."
+    truncated = (
+        '{"status":"answered","claims":[{"text":"'
+        + claim
+        + '","citation_ids":["'
+        + passage.element_id
+        + '"]}],"uncertainties":[],"clarification_question":null'
+    )
+    service = make_service(indexed, [truncated, answer_json(claim, passage.element_id)])
+    result = service.answer("Un acompte avant visite est-il un signal de risque pour cette voiture ?", settings.api_key_user)
+    assert result.answer.status == "answered"
+    assert result.model_calls == 2
+    assert passage.element_id in [citation.element_id for citation in result.answer.citations]
