@@ -52,6 +52,14 @@ class Settings:
     retrieval_top_k: int
     min_retrieval_score: float
     use_model_evidence_check: bool
+    image_dir: Path
+    image_index_meta_path: Path
+    clip_model: str
+    tesseract_path: Path
+    tessdata_dir: Path
+    visual_max_side: int
+    visual_num_predict: int
+    max_vlm_calls: int
 
     @property
     def api_keys(self) -> dict[str, str]:
@@ -84,4 +92,12 @@ def get_settings() -> Settings:
         retrieval_top_k=_int("RETRIEVAL_TOP_K", 8),
         min_retrieval_score=_float("MIN_RETRIEVAL_SCORE", 0.45),
         use_model_evidence_check=_bool("USE_MODEL_EVIDENCE_CHECK", False),
+        image_dir=_path("IMAGE_DIR", "./data/images"),
+        image_index_meta_path=_path("IMAGE_INDEX_META_PATH", "./data/image_index_meta.json"),
+        clip_model=os.getenv("CLIP_MODEL", "sentence-transformers/clip-ViT-B-32-multilingual-v1"),
+        tesseract_path=_path("TESSERACT_PATH", r"C:\Program Files\Tesseract-OCR\tesseract.exe"),
+        tessdata_dir=_path("TESSDATA_DIR", r"C:\Users\user\tessdata"),
+        visual_max_side=_int("VISUAL_MAX_SIDE", 512),
+        visual_num_predict=_int("VISUAL_NUM_PREDICT", 120),
+        max_vlm_calls=_int("MAX_VLM_CALLS", 1),
     )
