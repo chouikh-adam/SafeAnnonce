@@ -69,3 +69,28 @@ Qualité mauvaise : les images de test utilisent la police minuscule par défaut
 - Générer les images synthétiques avec une grande police et valider la qualité OCR avant intégration.
 - Garder 1 appel VLM maximum par demande, et seulement sur décision déterministe : OCR vide/faible ou photo d’objet sans texte exploitable.
 - Ne pas implémenter le backend distant : le proposer uniquement comme option de démonstration, avec accord explicite requis.
+
+## Campagne V2A — pipeline réel sur 5 images synthétiques
+
+- Exécutée le 2026-11-21 10:21 avec `qwen2.5vl:3b`, OCR Tesseract, image VLM 512 px, `num_predict=120`, 1 VLM max par demande.
+- Ce ne sont pas des photos réelles : ce sont les images synthétiques du jeu V2A. Le VLM, lui, est le vrai modèle local.
+
+| Image | Mots-clés | OCR ms | VLM ms | Total ms | Tokens prompt | Tokens générés | Taille VLM | Doublons |
+|---|---|---:|---:|---:|---:|---:|---|---:|
+| capture_voiture_prix | 2/2 | 1440 | 0 | 47090 | - | - | - | 1 |
+| conversation_acompte | 2/2 | 990 | 0 | 36193 | - | - | - | 0 |
+| photo_compteur | 1/1 | 723 | 131591 | 180998 | 1097 | 18 | 512x384 | 0 |
+| photo_voiture | n/a | 929 | 126806 | 169209 | 1096 | 14 | 512x384 | 1 |
+| photo_appartement | n/a | 660 | 109444 | 155227 | 1097 | 9 | 512x384 | 0 |
+
+### Observations brutes
+
+- `capture_voiture_prix` : ocr: VOITURE D'OCCASION PRIX: 48000 DH Contact WhatsApp fictif
+- `conversation_acompte` : ocr: MESSAGERIE Versez 300 DH avant la visite
+- `photo_compteur` : vlm: Sur la photo, on peut observer le numéro 123456.
+- `photo_voiture` : vlm: Je ne peux pas voir une photo de voiture dans cette image.
+- `photo_appartement` : vlm: Je ne peux pas voir la photo.
+
+- Qualité observée : OCR 2/2 sur les deux captures avec grandes polices ; VLM 1/1 sur le compteur, mais échec de description sur `photo_voiture` et `photo_appartement` (« Je ne peux pas voir… ») car ces images synthétiques sont des aplats de couleur sans objet réel. Ce résultat ne prouve pas la capacité du VLM sur de vraies photos.
+- Doublons pHash retrouvés sur `capture_voiture_prix` et `photo_voiture`, conformément aux annotations.
+- Le chemin VLM varie de 109 444 à 131 591 ms et porte le total à 155 227–180 998 ms : l’objectif 60 s est largement dépassé. Aucune mesure de cette campagne ne doit être présentée comme une garantie.
