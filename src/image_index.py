@@ -15,7 +15,7 @@ from .ingestion import make_client
 IMAGE_COLLECTION = "safeannonce_v2_images"
 HASH_SIZE = 16
 HIGHFREQ_FACTOR = 4
-DUPLICATE_MAX_DISTANCE = 16
+DUPLICATE_MAX_DISTANCE = 17
 
 
 @dataclass(frozen=True)
