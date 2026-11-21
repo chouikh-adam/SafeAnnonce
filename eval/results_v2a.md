@@ -1,5 +1,7 @@
 # Résultats V2A — multimodal local
 
+> **AVERTISSEMENT** : ces métriques ont été obtenues avec un **VLM factice** (`FakeVisualBackend`). Elles mesurent l’OCR, le RAG et l’orchestration, **pas** la qualité ni la latence du VLM réel. Voir `docs/vlm_latency.md` pour les mesures avec le vrai modèle.
+
 - Généré le : 2026-11-21 09:35
 - Questions : 8 | modèle texte : `qwen2.5vl:3b` | vision : `FakeVisualBackend`
 - Prompts : answer `510080d1e3f2` / evidence `d00506d9d44c` / visual `90523900ae0c`
