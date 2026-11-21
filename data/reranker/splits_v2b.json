@@ -1,0 +1,27 @@
+{
+  "seed": 20261121,
+  "train": [
+    "fiche_acompte_avant_visite",
+    "fiche_annonce_copiee",
+    "fiche_comment_signaler",
+    "fiche_fausse_preuve_paiement",
+    "fiche_faux_lien_paiement_livraison",
+    "fiche_prix_bas_urgence",
+    "fiche_remise_main_propre",
+    "guide_general_prevention"
+  ],
+  "validation": [
+    "fiche_faux_vendeur_distance",
+    "guide_voitures_occasion"
+  ],
+  "test": [
+    "fiche_contre_exemples_legitimes",
+    "fiche_paiement_securise",
+    "guide_location_immobiliere",
+    "guide_telephones_electronique"
+  ],
+  "reserved_excluded": [
+    "mod_grille_priorisation",
+    "mod_proc_traitement_signalements"
+  ]
+}

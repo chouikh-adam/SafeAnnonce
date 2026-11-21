@@ -45,6 +45,14 @@ qdrant_storage/
 logs/
 *.log
 
+!data/
+data/*
+!data/reranker/
+data/reranker/*
+!data/reranker/dataset_v2b.json
+!data/reranker/splits_v2b.json
+!data/reranker/review_sample.md
+
 # Éditeurs et système
 .vscode/
 .idea/
