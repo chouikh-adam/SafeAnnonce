@@ -13,6 +13,17 @@ class BudgetExceeded(RuntimeError):
     """Levée quand le budget d'appels modèle est épuisé."""
 
 
+class CallCounter:
+    def __init__(self, max_calls: int) -> None:
+        self.max_calls = max_calls
+        self.calls = 0
+
+    def consume(self) -> None:
+        if self.calls >= self.max_calls:
+            raise BudgetExceeded(f"budget modèle dépassé : {self.calls}/{self.max_calls}")
+        self.calls += 1
+
+
 @runtime_checkable
 class TextBackend(Protocol):
     name: str
@@ -67,17 +78,18 @@ class FakeBackend:
 class BudgetedBackend:
     """Décorateur qui compte et limite les appels modèle par demande."""
 
-    def __init__(self, backend: TextBackend, max_calls: int) -> None:
+    def __init__(self, backend: TextBackend, max_calls: int, counter: CallCounter | None = None) -> None:
         self.backend = backend
-        self.max_calls = max_calls
-        self.calls = 0
+        self.counter = counter or CallCounter(max_calls)
+
+    @property
+    def calls(self) -> int:
+        return self.counter.calls
 
     @property
     def name(self) -> str:
         return self.backend.name
 
     def generate(self, messages: list[dict[str, str]], options: dict) -> str:
-        if self.calls >= self.max_calls:
-            raise BudgetExceeded(f"budget modèle dépassé : {self.calls}/{self.max_calls}")
-        self.calls += 1
+        self.counter.consume()
         return self.backend.generate(messages, options)

@@ -59,6 +59,7 @@ class Settings:
     tessdata_dir: Path
     visual_max_side: int
     visual_num_predict: int
+    visual_request_timeout_s: int
     max_vlm_calls: int
 
     @property
@@ -99,5 +100,6 @@ def get_settings() -> Settings:
         tessdata_dir=_path("TESSDATA_DIR", r"C:\Users\user\tessdata"),
         visual_max_side=_int("VISUAL_MAX_SIDE", 512),
         visual_num_predict=_int("VISUAL_NUM_PREDICT", 120),
+        visual_request_timeout_s=_int("VISUAL_REQUEST_TIMEOUT_S", 150),
         max_vlm_calls=_int("MAX_VLM_CALLS", 1),
     )

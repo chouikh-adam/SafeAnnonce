@@ -14,7 +14,7 @@ from langchain_core.prompts import PromptTemplate
 from langchain_core.runnables import RunnableLambda, RunnableSequence
 
 from .auth import resolve_role
-from .backend import BudgetExceeded, BudgetedBackend, OllamaBackend, TextBackend
+from .backend import BudgetExceeded, BudgetedBackend, CallCounter, OllamaBackend, TextBackend
 from .config import Settings, get_settings
 from .ingestion import get_embedder, make_client
 from .logging_utils import log_run
@@ -377,10 +377,15 @@ class RAGService:
             uncertainties=uncertainties,
         )
 
-    def answer(self, question: str, api_key: str | None) -> AnswerResult:
+    def answer(
+        self,
+        question: str,
+        api_key: str | None,
+        counter: CallCounter | None = None,
+    ) -> AnswerResult:
         started = time.perf_counter()
         role = resolve_role(api_key, self.settings)
-        budget = BudgetedBackend(self.backend, self.settings.max_model_calls)
+        budget = BudgetedBackend(self.backend, self.settings.max_model_calls, counter)
 
         if not question.strip() or len(question) > self.settings.max_question_chars:
             result = AnswerResult(
