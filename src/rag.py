@@ -16,9 +16,11 @@ from langchain_core.runnables import RunnableLambda, RunnableSequence
 from .auth import resolve_role
 from .backend import BudgetExceeded, BudgetedBackend, CallCounter, OllamaBackend, TextBackend
 from .config import Settings, get_settings
+from .image_index import load_image_index_version
 from .ingestion import get_embedder, make_client
 from .logging_utils import log_run
 from .models import AnswerV1, CitationV1, EvidenceResultV1, InternalAnswerV1, SignalV1
+from .reranker import get_reranker
 from .retrieval import Passage, retrieve
 
 VERDICT_PATTERNS = [
@@ -149,11 +151,15 @@ class RAGService:
         client=None,
         embedder=None,
         enable_logging: bool = True,
+        reranker=None,
     ) -> None:
         self.settings = settings or get_settings()
         self.backend = backend or OllamaBackend(self.settings)
         self.client = client or make_client(self.settings)
         self.embedder = embedder or get_embedder(self.settings)
+        self.reranker = reranker if reranker is not None else get_reranker(self.settings)
+        self.reranker_mode = self.settings.reranker_mode if self.reranker is not None else "none"
+        self.reranker_version = getattr(self.reranker, "version", "none")
         self.answer_prompt, self.answer_version = load_prompt(self.settings, "answer_v1.yaml")
         self.evidence_prompt, self.evidence_version = load_prompt(self.settings, "evidence_check_v1.yaml")
         self.enable_logging = enable_logging
@@ -382,6 +388,7 @@ class RAGService:
         question: str,
         api_key: str | None,
         counter: CallCounter | None = None,
+        image_queries: list[str] | None = None,
     ) -> AnswerResult:
         started = time.perf_counter()
         role = resolve_role(api_key, self.settings)
@@ -415,7 +422,15 @@ class RAGService:
             self._log(result)
             return result
 
-        passages = retrieve(question, role, self.settings, self.client, self.embedder)
+        passages = retrieve(
+            question,
+            role,
+            self.settings,
+            self.client,
+            self.embedder,
+            reranker=self.reranker,
+            image_queries=image_queries,
+        )
         if not passages or passages[0].score < self.settings.min_retrieval_score:
             return self._abstain(role, started, budget, passages, "Aucun passage au-dessus du seuil de similarité.")
 
@@ -478,4 +493,7 @@ class RAGService:
             latency_ms=result.latency_ms,
             model_calls=result.model_calls,
             model_name=self.settings.ollama_model,
+            reranker_mode=self.reranker_mode,
+            reranker_version=self.reranker_version,
+            image_index_version=load_image_index_version(self.settings),
         )

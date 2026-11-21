@@ -63,6 +63,13 @@ class Settings:
     visual_num_predict: int
     visual_request_timeout_s: int
     max_vlm_calls: int
+    reranker_mode: str
+    reranker_base_model: str
+    reranker_ft_path: Path
+    reranker_candidate_k: int
+    reranker_max_length: int
+    reranker_batch_size: int
+    use_image_rrf: bool
 
     @property
     def api_keys(self) -> dict[str, str]:
@@ -106,4 +113,13 @@ def get_settings() -> Settings:
         visual_num_predict=_int("VISUAL_NUM_PREDICT", 120),
         visual_request_timeout_s=_int("VISUAL_REQUEST_TIMEOUT_S", 150),
         max_vlm_calls=_int("MAX_VLM_CALLS", 1),
+        reranker_mode=os.getenv("RERANKER_MODE", "none").strip().lower(),
+        reranker_base_model=os.getenv(
+            "RERANKER_BASE_MODEL", "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+        ),
+        reranker_ft_path=_path("RERANKER_FT_PATH", "./models/reranker_ft_v1"),
+        reranker_candidate_k=_int("RERANKER_CANDIDATE_K", 20),
+        reranker_max_length=_int("RERANKER_MAX_LENGTH", 256),
+        reranker_batch_size=_int("RERANKER_BATCH_SIZE", 16),
+        use_image_rrf=_bool("USE_IMAGE_RRF", True),
     )

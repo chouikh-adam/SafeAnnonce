@@ -7,6 +7,7 @@ import json
 import math
 import sys
 from collections import Counter
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -15,7 +16,9 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.config import Settings, get_settings
+from src.image_index import load_image_index_version
 from src.rag import RAGService, load_prompt
+from src.reranker import reranker_version
 from src.retrieval import load_index_version
 
 RESERVED_IDS = {"mod_grille_priorisation", "mod_proc_traitement_signalements"}
@@ -65,6 +68,8 @@ def write_report(
     records: list[dict],
     prompt_version: str,
     evidence_version: str,
+    reranker_mode: str = "none",
+    image_index_version: str | None = None,
 ) -> None:
     statuses = Counter(record["status"] for record in records)
     raw_latencies = [record["latency_ms"] for record in records]
@@ -83,6 +88,7 @@ def write_report(
         f"- Modèle : `{settings.ollama_model}` | embeddings : `{settings.embedding_model}`",
         f"- Index : `{load_index_version(settings) or 'inconnu'}` | {meta.get('point_count', '?')} passages | {meta.get('document_count', '?')} documents",
         f"- Prompts : answer `{prompt_version}` / evidence `{evidence_version}`",
+        f"- Reranker : `{reranker_mode}` | version `{reranker_version(settings)}` | index image `{image_index_version or 'inconnu'}`",
         f"- Questions : {len(records)} | appels modèle max observés : {max((record['model_calls'] for record in records), default=0)}/6",
         "",
         "## Métriques",
@@ -136,9 +142,10 @@ def main() -> None:
     parser.add_argument("--questions", type=Path, default=Path("eval/v1_questions.yaml"))
     parser.add_argument("--out", type=Path, default=Path("eval/results_v1.md"))
     parser.add_argument("--limit", type=int, default=0, help="Nombre de questions à évaluer (0 = toutes).")
+    parser.add_argument("--reranker", choices=("none", "base", "ft"), default="none")
     args = parser.parse_args()
 
-    settings = get_settings()
+    settings = replace(get_settings(), reranker_mode=args.reranker)
     questions = load_questions(args.questions)
     if args.limit:
         questions = questions[: args.limit]
@@ -194,7 +201,15 @@ def main() -> None:
         )
         print(f"[{index:02d}/{len(questions)}] {item['id']} {status} {latency_ms} ms", flush=True)
 
-    write_report(args.out, settings, records, prompt_version, evidence_version)
+    write_report(
+        args.out,
+        settings,
+        records,
+        prompt_version,
+        evidence_version,
+        reranker_mode=args.reranker,
+        image_index_version=load_image_index_version(settings),
+    )
     print(f"Rapport écrit : {args.out}", flush=True)
 
 

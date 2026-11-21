@@ -44,6 +44,8 @@ qdrant_storage/
 # Journaux
 logs/
 *.log
+mlruns/
+mlruns_local/
 
 !data/
 data/*

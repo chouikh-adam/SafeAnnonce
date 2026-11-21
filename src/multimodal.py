@@ -113,7 +113,8 @@ class MultimodalService:
         retrieval_question = f"{question.strip()} {ocr_text}".strip()
         if len(re.findall(r"\w+", retrieval_question, flags=re.UNICODE)) < 6:
             retrieval_question = f"{retrieval_question} documents signaux risque annonce".strip()
-        rag_result = self.rag.answer(retrieval_question, api_key, self.counter)
+        image_queries = [item.text for item in extractions if item.text.strip()]
+        rag_result = self.rag.answer(retrieval_question, api_key, self.counter, image_queries=image_queries)
         rag_answer = rag_result.answer
 
         parts = [rag_answer.answer]

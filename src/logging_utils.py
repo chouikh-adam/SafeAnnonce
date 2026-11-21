@@ -19,6 +19,9 @@ def log_run(
     latency_ms: int,
     model_calls: int,
     model_name: str,
+    reranker_mode: str | None = None,
+    reranker_version: str | None = None,
+    image_index_version: str | None = None,
 ) -> None:
     record = {
         "ts": datetime.now(timezone.utc).isoformat(),
@@ -31,6 +34,9 @@ def log_run(
         "status": status,
         "latency_ms": latency_ms,
         "model_calls": model_calls,
+        "reranker_mode": reranker_mode,
+        "reranker_version": reranker_version,
+        "image_index_version": image_index_version,
     }
     settings.log_path.parent.mkdir(parents=True, exist_ok=True)
     with settings.log_path.open("a", encoding="utf-8") as handle:
