@@ -1,0 +1,58 @@
+questions:
+- id: v2a_01
+  question: "Quels signaux de risque pour cette annonce de voiture à 48000 DH ?"
+  images:
+  - capture_voiture_prix.jpg
+  expected_status: answered
+  expected_visual_types: [annonce_copiee, observation_image]
+  expected_duplicate_ids: [duplicate_capture_voiture]
+  expected_keywords: ["48000", "voiture"]
+- id: v2a_02
+  question: "Cette conversation demande-t-elle un acompte avant la visite ?"
+  images:
+  - conversation_acompte.jpg
+  expected_status: answered
+  expected_visual_types: [acompte_avant_visite]
+  expected_keywords: ["300"]
+- id: v2a_03
+  question: "Y a-t-il un lien de paiement ou de livraison suspect ?"
+  images:
+  - conversation_lien.jpg
+  expected_status: answered
+  expected_visual_types: [lien_paiement]
+  expected_keywords: ["paiement"]
+- id: v2a_04
+  question: "Faut-il se méfier de cette preuve de virement ?"
+  images:
+  - conversation_preuve.jpg
+  expected_status: answered
+  expected_visual_types: [fausse_preuve_paiement]
+  expected_keywords: ["500"]
+- id: v2a_05
+  question: "Que peut-on observer sur cette photo de compteur ?"
+  images:
+  - photo_compteur.jpg
+  expected_status: answered
+  expected_visual_types: [observation_image]
+  expected_keywords: ["123456"]
+- id: v2a_06
+  question: "Cette photo de voiture ressemble-t-elle à une autre image ?"
+  images:
+  - photo_voiture.jpg
+  expected_status: answered
+  expected_visual_types: [annonce_copiee]
+  expected_duplicate_ids: [duplicate_photo_voiture]
+- id: v2a_07
+  question: "Quels signaux de risque pour ce téléphone à 2200 DH vendu en urgence ?"
+  images:
+  - capture_telephone_prix.jpg
+  expected_status: answered
+  expected_visual_types: [prix_bas_urgence]
+  expected_keywords: ["2200"]
+- id: v2a_08
+  question: "Cette annonce de location immobilière semble-t-elle fiable ?"
+  images:
+  - capture_logement.jpg
+  expected_status: answered
+  expected_visual_types: [observation_image]
+  expected_keywords: ["3500"]
