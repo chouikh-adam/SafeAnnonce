@@ -103,10 +103,21 @@ def find_duplicate_pairs(records: list[ImageRecord], max_distance: int = DUPLICA
 
 
 def get_clip_encoder(settings: Settings | None = None):
+    return get_clip_image_encoder(settings)
+
+
+def get_clip_image_encoder(settings: Settings | None = None):
     settings = settings or get_settings()
     from sentence_transformers import SentenceTransformer
 
-    return SentenceTransformer(settings.clip_model)
+    return SentenceTransformer(settings.clip_image_model)
+
+
+def get_clip_text_encoder(settings: Settings | None = None):
+    settings = settings or get_settings()
+    from sentence_transformers import SentenceTransformer
+
+    return SentenceTransformer(settings.clip_text_model)
 
 
 def build_image_index(
@@ -116,8 +127,12 @@ def build_image_index(
 ) -> dict:
     settings = settings or get_settings()
     records = load_image_records(settings)
-    model = encoder or get_clip_encoder(settings)
-    vectors = model.encode([str(record.path) for record in records], show_progress_bar=False)
+    model = encoder or get_clip_image_encoder(settings)
+    images = []
+    for record in records:
+        with Image.open(record.path) as image:
+            images.append(image.convert("RGB"))
+    vectors = model.encode(images, batch_size=16, convert_to_numpy=True, show_progress_bar=False)
     client = client or make_client(settings)
     if client.collection_exists(IMAGE_COLLECTION):
         client.delete_collection(IMAGE_COLLECTION)
@@ -150,11 +165,14 @@ def build_image_index(
     for record in records:
         digest.update(record.image_id.encode("utf-8"))
         digest.update(record.phash.encode("utf-8"))
-    digest.update(settings.clip_model.encode("utf-8"))
+    digest.update(settings.clip_image_model.encode("utf-8"))
+    digest.update(settings.clip_text_model.encode("utf-8"))
     meta = {
         "index_version": digest.hexdigest(),
         "collection": IMAGE_COLLECTION,
-        "clip_model": settings.clip_model,
+        "clip_model": settings.clip_image_model,
+        "clip_image_model": settings.clip_image_model,
+        "clip_text_model": settings.clip_text_model,
         "image_count": len(records),
     }
     settings.image_index_meta_path.parent.mkdir(parents=True, exist_ok=True)

@@ -55,6 +55,8 @@ class Settings:
     image_dir: Path
     image_index_meta_path: Path
     clip_model: str
+    clip_image_model: str
+    clip_text_model: str
     tesseract_path: Path
     tessdata_dir: Path
     visual_max_side: int
@@ -95,7 +97,9 @@ def get_settings() -> Settings:
         use_model_evidence_check=_bool("USE_MODEL_EVIDENCE_CHECK", False),
         image_dir=_path("IMAGE_DIR", "./data/images"),
         image_index_meta_path=_path("IMAGE_INDEX_META_PATH", "./data/image_index_meta.json"),
-        clip_model=os.getenv("CLIP_MODEL", "sentence-transformers/clip-ViT-B-32-multilingual-v1"),
+        clip_model=os.getenv("CLIP_MODEL", "sentence-transformers/clip-ViT-B-32"),
+        clip_image_model=os.getenv("CLIP_IMAGE_MODEL", "sentence-transformers/clip-ViT-B-32"),
+        clip_text_model=os.getenv("CLIP_TEXT_MODEL", "sentence-transformers/clip-ViT-B-32-multilingual-v1"),
         tesseract_path=_path("TESSERACT_PATH", r"C:\Program Files\Tesseract-OCR\tesseract.exe"),
         tessdata_dir=_path("TESSDATA_DIR", r"C:\Users\user\tessdata"),
         visual_max_side=_int("VISUAL_MAX_SIDE", 512),

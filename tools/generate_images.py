@@ -70,6 +70,47 @@ SPECS = [
     },
 ]
 
+EXTRA_SPECS = [
+    {"id": "capture_voiture_atlas", "kind": "capture_annonce", "color": "#8fd3f4", "lines": ["VOITURE ATLAS", "PRIX: 44500 DH", "Vendeur AnnoncesDemo"], "expected_keywords": ["44500", "ATLAS"], "duplicate_group": "dup_atlas", "use_vlm": False},
+    {"id": "capture_voiture_zephyr", "kind": "capture_annonce", "color": "#f7a1a1", "lines": ["VOITURE ZEPHYR", "PRIX: 39700 DH", "Contact MessagerieDemo"], "expected_keywords": ["39700", "ZEPHYR"], "duplicate_group": None, "use_vlm": False},
+    {"id": "capture_voiture_orion", "kind": "capture_annonce", "color": "#b6e3b2", "lines": ["VOITURE ORION", "PRIX: 51200 DH", "Garage Fictif"], "expected_keywords": ["51200", "ORION"], "duplicate_group": None, "use_vlm": False},
+    {"id": "capture_telephone_nova", "kind": "capture_annonce", "color": "#ffd28f", "lines": ["TELEPHONE NOVA", "PRIX: 1850 DH", "Vendeur CompteDemo"], "expected_keywords": ["1850", "NOVA"], "duplicate_group": "dup_nova", "use_vlm": False},
+    {"id": "capture_telephone_luna", "kind": "capture_annonce", "color": "#c6a6f5", "lines": ["TELEPHONE LUNA", "PRIX: 2400 DH", "Contact AnnoncesDemo"], "expected_keywords": ["2400", "LUNA"], "duplicate_group": None, "use_vlm": False},
+    {"id": "capture_telephone_orbit", "kind": "capture_annonce", "color": "#9be7dd", "lines": ["TELEPHONE ORBIT", "PRIX: 3150 DH", "Etat correct"], "expected_keywords": ["3150", "ORBIT"], "duplicate_group": None, "use_vlm": False},
+    {"id": "capture_logement_sahara", "kind": "capture_annonce", "color": "#f4b6c2", "lines": ["LOCATION SAHARA", "LOYER: 4200 DH", "Visite samedi"], "expected_keywords": ["4200", "SAHARA"], "duplicate_group": "dup_sahara", "use_vlm": False},
+    {"id": "capture_logement_atlas", "kind": "capture_annonce", "color": "#a9d8f0", "lines": ["LOCATION ATLAS", "LOYER: 2800 DH", "Contrat disponible"], "expected_keywords": ["2800", "ATLAS"], "duplicate_group": None, "use_vlm": False},
+    {"id": "capture_logement_medina", "kind": "capture_annonce", "color": "#d4f0a8", "lines": ["LOCATION MEDINA", "LOYER: 3600 DH", "Visite possible"], "expected_keywords": ["3600", "MEDINA"], "duplicate_group": None, "use_vlm": False},
+    {"id": "conversation_transport", "kind": "capture_conversation", "color": "#e8c1f7", "lines": ["MESSAGERIE", "Transporteur Fictif", "Pas de rencontre"], "expected_keywords": ["TRANSPORTEUR", "RENCONTRE"], "duplicate_group": None, "use_vlm": False},
+    {"id": "conversation_lien_express", "kind": "capture_conversation", "color": "#f9d29d", "lines": ["MESSAGERIE", "LIEN LIVRAISON", "Societe Demo"], "expected_keywords": ["LIEN", "LIVRAISON"], "duplicate_group": None, "use_vlm": False},
+    {"id": "conversation_virement", "kind": "capture_conversation", "color": "#a9efd4", "lines": ["MESSAGERIE", "VIREMENT 750 DH", "Capture jointe"], "expected_keywords": ["VIREMENT", "750"], "duplicate_group": None, "use_vlm": False},
+    {"id": "conversation_acompte_logement", "kind": "capture_conversation", "color": "#ffb0b0", "lines": ["MESSAGERIE", "Avance 1000 DH", "Avant visite logement"], "expected_keywords": ["1000", "VISITE"], "duplicate_group": None, "use_vlm": False},
+    {"id": "conversation_urgence", "kind": "capture_conversation", "color": "#b8c8f7", "lines": ["MESSAGERIE", "Prix 1900 DH", "Urgent aujourd'hui"], "expected_keywords": ["1900", "URGENT"], "duplicate_group": None, "use_vlm": False},
+    {"id": "capture_tablette_pix", "kind": "capture_annonce", "color": "#cfe8a9", "lines": ["TABLETTE PIX", "PRIX: 900 DH", "Contact AnnoncesDemo"], "expected_keywords": ["900", "PIX"], "duplicate_group": None, "use_vlm": False},
+    {"id": "capture_camera_iris", "kind": "capture_annonce", "color": "#f7c1a6", "lines": ["APPAREIL IRIS", "PRIX: 2750 DH", "Vendeur Fictif"], "expected_keywords": ["2750", "IRIS"], "duplicate_group": None, "use_vlm": False},
+    {"id": "capture_voiture_remise", "kind": "capture_annonce", "color": "#b4d9f2", "lines": ["VOITURE REMISE", "PRIX: 38900 DH", "Defaut annonce"], "expected_keywords": ["38900", "REMISE"], "duplicate_group": None, "use_vlm": False},
+    {"id": "capture_logement_recu", "kind": "capture_annonce", "color": "#d8f2b8", "lines": ["LOCATION RECU", "LOYER: 3100 DH", "Recu apres visite"], "expected_keywords": ["3100", "RECU"], "duplicate_group": None, "use_vlm": False},
+    {"id": "conversation_remise", "kind": "capture_conversation", "color": "#e6d0f7", "lines": ["MESSAGERIE", "Remise main propre", "Lieu public"], "expected_keywords": ["REMISE", "PUBLIC"], "duplicate_group": None, "use_vlm": False},
+    {"id": "capture_paiement_trace", "kind": "capture_conversation", "color": "#a8e6cf", "lines": ["PAIEMENT TRACE", "Virement bancaire", "Recu disponible"], "expected_keywords": ["VIREMENT", "RECU"], "duplicate_group": None, "use_vlm": False},
+]
+
+EXTRA_OBJECTS = [
+    {"id": "photo_compteur_b", "shape": "compteur", "number": "234567", "color": "#c2e9ff", "duplicate_group": None},
+    {"id": "photo_compteur_c", "shape": "compteur", "number": "345678", "color": "#d5f0e8", "duplicate_group": None},
+    {"id": "photo_voiture_b", "shape": "voiture", "color": "#e2c4ff", "duplicate_group": "dup_voiture_b"},
+    {"id": "photo_voiture_c", "shape": "voiture", "color": "#b7d8f2", "duplicate_group": None},
+    {"id": "photo_appartement_b", "shape": "appartement", "color": "#ffd0b0", "duplicate_group": None},
+    {"id": "photo_appartement_c", "shape": "appartement", "color": "#d0f0b5", "duplicate_group": None},
+    {"id": "photo_tablette", "shape": "tablette", "color": "#f5c2d8", "duplicate_group": None},
+    {"id": "photo_carte_grise", "shape": "document", "color": "#c9d2f7", "duplicate_group": None},
+]
+
+EXTRA_DUPLICATES = [
+    ("capture_voiture_atlas", "duplicate_capture_atlas", "capture_annonce", "dup_atlas", False),
+    ("capture_telephone_nova", "duplicate_telephone_nova", "capture_annonce", "dup_nova", False),
+    ("capture_logement_sahara", "duplicate_logement_sahara", "capture_annonce", "dup_sahara", False),
+    ("photo_voiture_b", "duplicate_photo_voiture_b", "photo_objet", "dup_voiture_b", True),
+]
+
 
 def font(size: int):
     return ImageFont.load_default(size=size)
@@ -105,11 +146,11 @@ def draw_text(lines: list[str], size: int, color: str, seed_value: int) -> Image
     return image
 
 
-def draw_compteur(size: int, color: str, seed_value: int) -> Image.Image:
+def draw_compteur(size: int, color: str, seed_value: int, number: str = "123456") -> Image.Image:
     image = background_image(color, seed_value)
     draw = ImageDraw.Draw(image)
     draw.rectangle((40, 90, 472, 290), outline="black", width=6, fill="#f2f2f2")
-    draw.text((80, 150), "123456", fill="black", font=font(size))
+    draw.text((80, 150), number, fill="black", font=font(size))
     return image
 
 
@@ -130,6 +171,21 @@ def draw_appartement(color: str, seed_value: int) -> Image.Image:
     draw.line((70, 200, 442, 200), fill="black", width=5)
     draw.line((260, 60, 260, 324), fill="black", width=5)
     draw.rectangle((290, 225, 415, 300), outline="black", width=4)
+    return image
+
+
+def draw_object(spec: dict, seed_value: int) -> Image.Image:
+    shape = spec["shape"]
+    if shape == "compteur":
+        return draw_compteur(62, spec["color"], seed_value, spec.get("number", "123456"))
+    if shape == "voiture":
+        return draw_voiture(spec["color"], seed_value)
+    if shape == "appartement":
+        return draw_appartement(spec["color"], seed_value)
+    image = background_image(spec["color"], seed_value)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((110, 90, 402, 294), outline="black", width=6, fill="#f7f7f7")
+    draw.rectangle((135, 115, 377, 265), outline="black", width=3, fill="#b8cce0")
     return image
 
 
@@ -188,7 +244,7 @@ def save_with_ocr_validation(spec: dict, image: Image.Image) -> dict:
 def main() -> None:
     random.seed(SEED)
     records: list[dict] = []
-    for spec in SPECS:
+    for spec in SPECS + EXTRA_SPECS:
         seed_value = sum(ord(char) for char in spec["id"])
         records.append(save_with_ocr_validation(spec, draw_text(spec["lines"], 38, spec["color"], seed_value)))
 
@@ -214,11 +270,28 @@ def main() -> None:
         image.save(path, "JPEG", quality=92)
         records.append({**record, "file": path.name, "ocr_text": ""})
 
+    for record in EXTRA_OBJECTS:
+        path = OUT / f"{record['id']}.jpg"
+        seed_value = sum(ord(char) for char in record["id"])
+        draw_object(record, seed_value).save(path, "JPEG", quality=92)
+        records.append(
+            {
+                "id": record["id"],
+                "kind": "photo_objet",
+                "color": record["color"],
+                "expected_keywords": [],
+                "duplicate_group": record["duplicate_group"],
+                "use_vlm": True,
+                "file": path.name,
+                "ocr_text": "",
+            }
+        )
+
     duplicates = [
-        ("capture_voiture_prix", "duplicate_capture_voiture", "capture_annonce", "dup_annonce_voiture"),
-        ("photo_voiture", "duplicate_photo_voiture", "photo_objet", "dup_photo_voiture"),
-    ]
-    for source_id, target_id, kind, group in duplicates:
+        ("capture_voiture_prix", "duplicate_capture_voiture", "capture_annonce", "dup_annonce_voiture", False),
+        ("photo_voiture", "duplicate_photo_voiture", "photo_objet", "dup_photo_voiture", True),
+    ] + EXTRA_DUPLICATES
+    for source_id, target_id, kind, group, use_vlm in duplicates:
         target = OUT / f"{target_id}.jpg"
         make_duplicate(OUT / f"{source_id}.jpg", target)
         records.append(
@@ -228,7 +301,7 @@ def main() -> None:
                 "file": target.name,
                 "expected_keywords": [],
                 "duplicate_group": group,
-                "use_vlm": kind == "photo_objet",
+                "use_vlm": use_vlm,
                 "ocr_text": ocr_text(target, 2),
             }
         )
