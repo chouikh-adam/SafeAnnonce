@@ -1,0 +1,20 @@
+# Rapport final V2B
+- Date : 2026-11-22 ; étape 2 uniquement, sans agent, MCP, bot ni scraping.
+- Jeu reranker : 400 triplets, graine 20261121, 280/50/70, 40 darija, séparation par document ; revue humaine 0/50.
+- Modèle : `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, téléchargé avec `allow_patterns` config/tokenizer/safetensors.
+- Entraînement : 2 époques, 2891 s, exactitude paires validation 84 %, poids `models/reranker_ft_v1`, MLflow local.
+- Nettoyage disque : 14 fichiers HF redondants 3,894 GiB + cache pip 2,806 GiB ; espace final 16,69 GiB.
+- CLIP : 43 images ; pHash P28/R83, CLIP P55/R100, pHash ET CLIP P50/R83.
+- Ranking test : 70 questions, 20 candidats BGE-M3, 1000 bootstrap.
+- nDCG@5 : none 0,598 [0,514,0,686] ; base 0,453 [0,355,0,540] ; ft 0,348 [0,258,0,447].
+- MRR@10 : none 0,565 ; base 0,416 ; ft 0,326.
+- Recall@5 : none 0,786 ; base 0,657 ; ft 0,500.
+- base−none : -0,145 IC [-0,261,-0,040] ; ft−none : -0,249 IC [-0,403,-0,098].
+- Heldout réponses 20 questions : rappel@5 documentaire 100 % pour none/base/ft.
+- Attentes : none 95 %, base 55 %, ft 100 % ; mots-clés : 20 %, 5 %, 45 %.
+- Citations valides : none 100 %/11, base 100 %/3, ft 100 %/11 ; détails dans les rapports dédiés.
+- Latence médiane heldout : none 34,3 s, base 3,6 s, ft 15,2 s ; toutes < 60 s.
+- Décision : défaut `RERANKER_MODE=none` ; base et ft restent disponibles mais ne montrent pas de gain de ranking.
+- Contradiction assumée : ft améliore les réponses heldout mais régresse sur les passages de test ; aucun ajustement après lecture.
+- Limites : CPU local, 70 questions, pertinence binaire, Ollama non déterministe, 0 exemple vérifié humainement.
+- VLM réel reste hors budget 60 s ; étapes 3 et 4 non implémentées ; aucune mesure n'est une garantie.
