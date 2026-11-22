@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import sys
+from pathlib import Path
 
-from .config import get_settings
-from .db import connect, ensure_seeded, reset_db
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from mcp_server.config import get_settings
+from mcp_server.db import connect, ensure_seeded, reset_db
 
 
 def main() -> None:
