@@ -70,6 +70,12 @@ class Settings:
     reranker_max_length: int
     reranker_batch_size: int
     use_image_rrf: bool
+    mcp_identity_secret: str
+    mcp_approval_secret: str
+    drafts_db_path: Path
+    checkpoint_db_path: Path
+    max_mcp_calls: int
+    max_graph_steps: int
 
     @property
     def api_keys(self) -> dict[str, str]:
@@ -122,4 +128,10 @@ def get_settings() -> Settings:
         reranker_max_length=_int("RERANKER_MAX_LENGTH", 256),
         reranker_batch_size=_int("RERANKER_BATCH_SIZE", 16),
         use_image_rrf=_bool("USE_IMAGE_RRF", True),
+        mcp_identity_secret=os.getenv("MCP_IDENTITY_SECRET", ""),
+        mcp_approval_secret=os.getenv("MCP_APPROVAL_SECRET", ""),
+        drafts_db_path=_path("V3_DRAFTS_DB_PATH", "./data/sqlite/safeannonce_v3.db"),
+        checkpoint_db_path=_path("V3_CHECKPOINT_DB_PATH", "./data/sqlite/safeannonce_checkpoints.db"),
+        max_mcp_calls=_int("MAX_MCP_CALLS", 3),
+        max_graph_steps=_int("MAX_GRAPH_STEPS", 20),
     )

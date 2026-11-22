@@ -22,6 +22,8 @@ def log_run(
     reranker_mode: str | None = None,
     reranker_version: str | None = None,
     image_index_version: str | None = None,
+    agent_prompt_version: str | None = None,
+    mcp_calls: int | None = None,
 ) -> None:
     record = {
         "ts": datetime.now(timezone.utc).isoformat(),
@@ -37,6 +39,8 @@ def log_run(
         "reranker_mode": reranker_mode,
         "reranker_version": reranker_version,
         "image_index_version": image_index_version,
+        "agent_prompt_version": agent_prompt_version,
+        "mcp_calls": mcp_calls,
     }
     settings.log_path.parent.mkdir(parents=True, exist_ok=True)
     with settings.log_path.open("a", encoding="utf-8") as handle:
