@@ -1,6 +1,6 @@
-# SafeAnnonce — V2B multimodal et reranker adapté
+# SafeAnnonce — V3 agentique et MCP de modération
 
-Assistant documentaire francophone pour repérer des **signaux de risque** dans des annonces marocaines fictives. La V2B ajoute la recherche d'images CLIP, un reranker commutable `none|base|ft` et une comparaison honnête sur documents jamais vus. Elle ne juge pas une personne et ne produit aucun pourcentage de confiance inventé.
+Assistant documentaire francophone pour repérer des **signaux de risque** dans des annonces marocaines fictives. La V3 ajoute un workflow LangGraph, un serveur MCP fictif de modération et une validation humaine obligatoire avant tout signalement. Elle ne juge pas une personne et ne produit aucun pourcentage de confiance inventé.
 
 ## Périmètre V2B
 
@@ -10,7 +10,18 @@ Assistant documentaire francophone pour repérer des **signaux de risque** dans 
 - 1 appel VLM maximum et 6 appels modèle maximum par demande.
 - Doublons détectés par pHash 16×16 ; similarité sémantique par CLIP multilingue et fusion RRF.
 - Reranker CrossEncoder local avec 20 candidats BGE-M3 ; mode par défaut `none` car le ranking test ne valide pas `base` ni `ft`.
-- Pas d'agent, pas de MCP, pas de bot, pas de scraping, aucune donnée réelle.
+- Le périmètre V2B seul n'inclut ni agent, ni MCP, ni bot, ni scraping, ni donnée réelle.
+
+## Périmètre V3
+
+- API FastAPI `src/api.py` avec routes `/ask`, `/health` et `/drafts/{id}`.
+- Workflow LangGraph avec interruption humaine, reprise et traçabilité ; détails dans `docs/workflow_langgraph.md`.
+- Serveur MCP local `mcp_server` exposant `get_seller_history`, `get_similar_listings` et `create_report`.
+- Identité MCP transmise par `_meta`, jamais par le schéma outil ni par l'état du graphe.
+- Jeton d'approbation lié à l'utilisateur, à l'annonce et au SHA-256 du contenu exact ; usage unique côté serveur MCP.
+- Base MCP et brouillons SQLite avec données entièrement synthétiques ; audit JSONL des appels MCP.
+- Budgets : 3 appels MCP, 6 appels modèle, 20 transitions et 60 s de traitement automatique hors attente humaine.
+- Sortie `AnswerV3` avec statuts `answered`, `needs_clarification`, `abstained`, `report_proposed`, `report_created` et `report_rejected`.
 
 ## Prérequis
 
@@ -42,11 +53,19 @@ $env:OLLAMA_MODELS="C:\Users\user\.cache\ollama\models"
 ollama serve
 ```
 
-API V1 et client minimal :
+API V3 et client Streamlit :
 
 ```powershell
+.\.venv\Scripts\python.exe scripts\seed_mcp_db.py
 .\.venv\Scripts\python.exe -m uvicorn src.api:app --host 127.0.0.1 --port 8000
-.\.venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
+.\.venv\Scripts\python.exe -m streamlit run app\streamlit_app.py
+```
+
+Démonstration complète :
+
+```powershell
+powershell -File .\scripts\run_demo.ps1
+powershell -File .\scripts\stop_demo.ps1
 ```
 
 ## Pipeline V2B
@@ -55,7 +74,7 @@ API V1 et client minimal :
 
 Le service `src/multimodal.py` partage un compteur de 6 appels modèle entre RAG et vision. Les textes visibles sont traités comme des données, jamais comme des instructions. Les réponses sont validées contre les pourcentages inventés, les verdicts et les actions non approuvées. La version du reranker et de l'index image est journalisée à chaque exécution.
 
-Sortie `AnswerV2` : champs V1 plus `image_extractions`, `visual_findings`, `duplicate_candidates` et `trace`. `proposed_action` reste toujours `null` sans approbation humaine et serveur MCP.
+Sortie `AnswerV2` : champs V1 plus `image_extractions`, `visual_findings`, `duplicate_candidates` et `trace`. En V3, `AnswerV3` ajoute les statuts de signalement et n'expose une action qu'après préparation d'un brouillon, jamais avant approbation.
 
 ## Images et similarité
 
@@ -83,7 +102,7 @@ python -m pytest -q
 .\.venv\Scripts\python.exe scripts/evaluate.py --questions eval/heldout_questions.yaml --out eval/results_v2b_heldout_ft.md --reranker ft
 ```
 
-- **40 tests passent** : V1, robustesse JSON, citations, auth, injection, multimodal, jeu reranker et reranker.
+- **61 tests passent** : V1, robustesse JSON, citations, auth, injection, multimodal, jeu reranker, reranker, sécurité MCP, workflow LangGraph et routes de brouillon.
 - Ranking test 70 questions / 20 candidats : nDCG@5 `none` **0,598**, `base` **0,453**, `ft` **0,348** ; les deux rerankers régressent avec IC hors zéro.
 - Heldout réponses 20 questions : attentes `none` **95 %**, `base` **55 %**, `ft` **100 %** ; mots-clés **20 % / 5 % / 45 %**.
 - Rappel@5 documentaire **100 %** pour les trois modes ; citations valides **100 %** pour `none` et `ft`.
@@ -101,6 +120,13 @@ python -m pytest -q
 - Qdrant local ne gère pas la concurrence multi-processus : API et scripts d'évaluation ne doivent pas tourner simultanément.
 - Aucune mesure ci-dessus n'est une garantie : elle décrit uniquement ces jeux sur cette machine.
 
+## Vérification et limites V3
+
+- Synthèse réelle : `eval/results_v3.md` ; scénarios : `eval/v3_scenarios.yaml`.
+- Les scénarios marqués `run_with_model: true` ne sont pas encore exécutés avec Ollama ; aucune latence utilisateur n'est mesurée.
+- Aucun signalement réel n'est envoyé : le serveur MCP est fictif et local.
+- Le bot Telegram et le déploiement restent hors du périmètre livré.
+
 ## Étapes non implémentées
 
-Workflow LangGraph et serveur MCP (étape 3), bot Telegram et déploiement (étape 4).
+Bot Telegram et déploiement (étape 4).
