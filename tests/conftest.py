@@ -1,11 +1,15 @@
 import hashlib
 import math
+import os
 import re
 from dataclasses import replace
 
 import pytest
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams
+
+os.environ.setdefault("MCP_IDENTITY_SECRET", "test-identity-secret")
+os.environ.setdefault("MCP_APPROVAL_SECRET", "test-approval-secret")
 
 from src.backend import FakeBackend
 from src.config import get_settings
