@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.config import get_settings
 from src.ingestion import extract_chunks
 from src.reranker import get_reranker, reranker_version
+from src.retrieval import Passage
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASET = ROOT / "data/reranker/dataset_v2b.json"
@@ -76,7 +77,20 @@ def main() -> None:
     ranked_candidates = []
     for row in similarities:
         order = np.argsort(-row)[:candidate_k]
-        ranked_candidates.append([chunks[int(index)] for index in order])
+        ranked_candidates.append([
+            Passage(
+                element_id=chunk.element_id,
+                document_id=chunk.document_id,
+                page=chunk.page,
+                section=chunk.section,
+                text=chunk.text,
+                score=float(row[int(index)]),
+                categorie=chunk.metadata.get("categorie", ""),
+                type_arnaque=chunk.metadata.get("type_arnaque", "aucun"),
+            )
+            for index in order
+            for chunk in [chunks[int(index)]]
+        ])
 
     modes = ("none", "base", "ft")
     results = {}

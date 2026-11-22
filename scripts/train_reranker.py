@@ -2,8 +2,11 @@ import json
 import os
 import random
 import shutil
+import sys
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import torch
 from torch.utils.data import DataLoader, Dataset
@@ -60,6 +63,7 @@ def pairwise_accuracy(model, tokenizer, items: list[dict], max_length: int, batc
 
 def log_tracking(params: dict, metrics: dict, model_path: Path) -> str:
     try:
+        os.environ.setdefault("MLFLOW_ALLOW_FILE_STORE", "true")
         import mlflow
 
         mlflow.set_tracking_uri((ROOT / "mlruns").as_uri())
@@ -67,13 +71,17 @@ def log_tracking(params: dict, metrics: dict, model_path: Path) -> str:
         with mlflow.start_run(run_name="reranker_ft_v1"):
             mlflow.log_params(params)
             mlflow.log_metrics(metrics)
-            mlflow.log_artifacts(str(model_path), artifact_path="model")
+            mlflow.set_tag("model_path", str(model_path))
         return "mlflow"
     except Exception as exc:
         fallback = ROOT / "mlruns_local" / "reranker_ft_v1.json"
         fallback.parent.mkdir(parents=True, exist_ok=True)
         fallback.write_text(
-            json.dumps({"params": params, "metrics": metrics, "error": type(exc).__name__}, ensure_ascii=False, indent=2),
+            json.dumps(
+                {"params": params, "metrics": metrics, "error": f"{type(exc).__name__}: {exc}"},
+                ensure_ascii=False,
+                indent=2,
+            ),
             encoding="utf-8",
         )
         return f"fallback:{type(exc).__name__}"
