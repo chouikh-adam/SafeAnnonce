@@ -25,7 +25,9 @@ Assistant documentaire francophone pour repérer des **signaux de risque** dans 
 
 ## Prérequis
 
-- Python 3.11+ (testé avec 3.12.10), 16 Go de RAM conseillés.
+- Python 3.12.10 testé ; le `python` global de cette machine est 3.14.0 et ne doit pas être utilisé pour le projet.
+- Espace disque suffisant : une installation propre a échoué avec environ 1,11 Gio libres ; détails dans `docs/INSTALL.md`.
+- 16 Go de RAM conseillés.
 - Ollama avec `qwen2.5vl:3b` (`fb90415cde1e`), modèle assemblé manuellement car `ollama pull` échoue sur R2.
 - BGE-M3 (`BAAI/bge-m3`) chargé localement via `sentence-transformers`.
 - CLIP image `sentence-transformers/clip-ViT-B-32` et CLIP texte multilingue `sentence-transformers/clip-ViT-B-32-multilingual-v1`.
@@ -35,16 +37,21 @@ Assistant documentaire francophone pour repérer des **signaux de risque** dans 
 
 ## Installation et exécution
 
+La séquence complète, ses variantes selon le cache pip et les échecs réellement observés sont documentés dans `docs/INSTALL.md`. Avec un espace disque suffisant :
+
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.15.0+cpu
+.\.venv\Scripts\python.exe -m pip install --no-cache-dir -r requirements.lock.txt
 copy .env.example .env
-python scripts/build_corpus.py
-python scripts/ingest.py
-python tools/generate_images.py
+.\.venv\Scripts\python.exe scripts/build_corpus.py
+.\.venv\Scripts\python.exe scripts/ingest.py
+.\.venv\Scripts\python.exe tools/generate_images.py
 .\.venv\Scripts\python.exe scripts/download_reranker.py
-python -m pytest -q
+.\.venv\Scripts\python.exe -m pytest -q
 ```
+
+`requirements.txt` seul ne suffit pas : PyTorch `+cpu` n'est pas trouvé sur l'index PyPI par défaut. L'installation propre n'a pas été menée à terme sur cette machine faute d'espace disque ; aucune réussite complète n'est affirmée ici.
 
 Lancer Ollama avec la variable utilisateur :
 
@@ -95,14 +102,15 @@ Sortie `AnswerV2` : champs V1 plus `image_extractions`, `visual_findings`, `dupl
 ## Tests et évaluation
 
 ```powershell
-python -m pytest -q
+.\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe scripts/evaluate_reranker.py
 .\.venv\Scripts\python.exe scripts/evaluate.py --questions eval/heldout_questions.yaml --out eval/results_v2b_heldout_none.md --reranker none
 .\.venv\Scripts\python.exe scripts/evaluate.py --questions eval/heldout_questions.yaml --out eval/results_v2b_heldout_base.md --reranker base
 .\.venv\Scripts\python.exe scripts/evaluate.py --questions eval/heldout_questions.yaml --out eval/results_v2b_heldout_ft.md --reranker ft
 ```
 
-- **61 tests passent** : V1, robustesse JSON, citations, auth, injection, multimodal, jeu reranker, reranker, sécurité MCP, workflow LangGraph et routes de brouillon.
+- **63 tests passent** : V1, robustesse JSON, citations, auth, injection, multimodal, jeu reranker, reranker, sécurité MCP, workflow LangGraph et routes de brouillon.
+- Suite de sécurité par thème : `powershell -File .\scripts\run_security_tests.ps1` ; résultats et limites dans `docs/security_tests.md`.
 - Ranking test 70 questions / 20 candidats : nDCG@5 `none` **0,598**, `base` **0,453**, `ft` **0,348** ; les deux rerankers régressent avec IC hors zéro.
 - Heldout réponses 20 questions : attentes `none` **95 %**, `base` **55 %**, `ft` **100 %** ; mots-clés **20 % / 5 % / 45 %**.
 - Rappel@5 documentaire **100 %** pour les trois modes ; citations valides **100 %** pour `none` et `ft`.
