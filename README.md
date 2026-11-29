@@ -123,7 +123,8 @@ python -m pytest -q
 ## Vérification et limites V3
 
 - Synthèse réelle : `eval/results_v3.md` ; scénarios : `eval/v3_scenarios.yaml`.
-- Les scénarios marqués `run_with_model: true` ne sont pas encore exécutés avec Ollama ; aucune latence utilisateur n'est mesurée.
+- Cinq scénarios ont été rejoués avec Ollama `qwen2.5vl:3b` et des latences réelles sont rapportées dans `eval/results_v3.md`.
+- Le rejeu détaillé de six scénarios API + MCP est rapporté dans `docs/demo_v3_results.md` : 16 observations conformes sur 16, une seule exécution locale.
 - Aucun signalement réel n'est envoyé : le serveur MCP est fictif et local.
 - Le bot Telegram et le déploiement restent hors du périmètre livré.
 
