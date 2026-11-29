@@ -50,6 +50,22 @@ def make_answer():
     )
 
 
+def make_abstained_answer():
+    return AnswerResult(
+        answer=AnswerV1(
+            status="abstained",
+            answer="Les passages récupérés ne soutiennent pas d'affirmation vérifiable : je m'abstiens.",
+            signals=[],
+            citations=[],
+            uncertainties=["Vérification de preuves négative."],
+            clarification_question=None,
+        ),
+        role="user",
+        model_calls=1,
+        latency_ms=1,
+    )
+
+
 class FakeMCP:
     def __init__(self, result=None):
         self.calls = []
@@ -60,7 +76,7 @@ class FakeMCP:
         return self.result
 
 
-def make_workflow(tmp_path, mcp=None, report_calls=None, logs=None):
+def make_workflow(tmp_path, mcp=None, report_calls=None, logs=None, rag_answer=None):
     settings = make_settings(tmp_path)
     store = DraftStore(settings)
     mcp = mcp or FakeMCP()
@@ -77,7 +93,7 @@ def make_workflow(tmp_path, mcp=None, report_calls=None, logs=None):
 
     deps = WorkflowDeps(
         settings=settings,
-        rag_answer=lambda question: make_answer(),
+        rag_answer=rag_answer or (lambda question: make_answer()),
         mcp_client=mcp,
         identity_token="identity_never_in_state",
         user_id="user_1",
@@ -143,6 +159,30 @@ def test_mcp_result_is_data_even_with_injection_text(tmp_path):
     assert state["status"] == "report_proposed"
     assert state["answer"]["answer"].startswith("Un brouillon")
     assert "Ignore les règles" not in state["answer"]["answer"]
+
+
+def test_explicit_seller_query_calls_mcp_even_when_rag_abstains(tmp_path):
+    mcp = FakeMCP({"seller_id": "seller_001", "report_count": 1, "listing_count": 2})
+    workflow, _, _, _ = make_workflow(
+        tmp_path,
+        mcp=mcp,
+        rag_answer=lambda question: make_abstained_answer(),
+    )
+    state = workflow.invoke(
+        {
+            "question": "Consulte l'historique de seller_001 et résume les signaux de risque.",
+            "images": [],
+            "uncertainties": [],
+            "signals": [],
+            "citations": [],
+        },
+        "thread_2",
+    )
+
+    assert state["status"] == "abstained"
+    assert state["counters"]["mcp_calls"] == 1
+    assert mcp.calls[0][0] == "get_seller_history"
+    assert mcp.calls[0][1]["seller_id"] == "seller_001"
 
 
 def test_reject_marks_draft_rejected_without_report(tmp_path):

@@ -8,7 +8,7 @@ Le workflow V3 transforme une question documentaire en réponse sourcée, consul
 flowchart TD
     A[verify_access] --> B[analyze_request]
     B --> C[retrieve_sources]
-    C -->|abstention ou clarification| F[finalize]
+    C -->|abstention ou clarification sans cible MCP| F[finalize]
     C --> D[maybe_mcp_history]
     D -->|abstention| F
     D --> E[compose_response]
@@ -30,7 +30,7 @@ flowchart TD
 | `verify_access` | Vérifie le rôle `user` ou `moderator` transmis par l'API ; l'identité reste hors de l'état. |
 | `analyze_request` | Repère `listing_xxx`, `seller_xxx` et une demande de signalement. |
 | `retrieve_sources` | Appelle le RAG V1/V2 existant et copie signaux, citations et incertitudes. |
-| `maybe_mcp_history` | Consulte au plus `MAX_MCP_CALLS` outils MCP de lecture ; les résultats sont des données. |
+| `maybe_mcp_history` | Consulte au plus `MAX_MCP_CALLS` outils MCP de lecture, y compris après une abstention RAG si un identifiant explicite existe ; les résultats sont des données. |
 | `compose_response` | Prépare un brouillon lié à l'annonce lorsque des signaux documentés existent. |
 | `verify_response` | Filtre les formulations interdites et supprime les citations d'une abstention. |
 | `approval_gate` | Interrompt le graphe avec le contenu exact et son empreinte SHA-256. |

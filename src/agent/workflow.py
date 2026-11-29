@@ -77,12 +77,12 @@ def _abort(state: AgentState, message: str) -> AgentState:
     return state
 
 
-def _guard(state: AgentState, deps: WorkflowDeps) -> bool:
+def _guard(state: AgentState, deps: WorkflowDeps, allow_abstained: bool = False) -> bool:
     counters = state.setdefault("counters", {"model_calls": 0, "mcp_calls": 0, "steps": 0, "mcp_used": []})
     if state.get("auto_started_at") is None:
         state["auto_started_at"] = time.perf_counter()
     counters["steps"] += 1
-    if state.get("status") in GUARD_TERMINAL:
+    if state.get("status") in GUARD_TERMINAL and not (allow_abstained and state.get("status") == "abstained"):
         return True
     if counters["steps"] > deps.settings.max_graph_steps:
         _abort(state, "Nombre maximal de transitions atteint.")
@@ -148,7 +148,7 @@ def retrieve_sources(state: AgentState, deps: WorkflowDeps) -> AgentState:
 
 
 def maybe_mcp_history(state: AgentState, deps: WorkflowDeps) -> AgentState:
-    if _guard(state, deps):
+    if _guard(state, deps, allow_abstained=True):
         return state
     state["mcp_results"] = {}
     for tool_name in state.get("mcp_targets", []):
@@ -332,7 +332,9 @@ def _after_guard(state: AgentState) -> str:
 
 
 def _after_retrieval(state: AgentState) -> str:
-    return "finalize" if state.get("status") in {"abstained", "needs_clarification"} else "continue"
+    if state.get("status") in {"abstained", "needs_clarification"} and not state.get("mcp_targets"):
+        return "finalize"
+    return "continue"
 
 
 def _after_verification(state: AgentState) -> str:
