@@ -153,6 +153,8 @@ def test_edit_changes_hash_and_requires_new_approval(tmp_path, monkeypatch):
     owner = user_id_for(settings.api_key_user)
     draft = create_draft(store, owner)
     first_hash = draft["content_hash"]
+    revoked = []
+    monkeypatch.setattr(api, "revoke_approval_tokens", lambda *args: revoked.append(args) or 0)
 
     response = client.post(
         f"/drafts/{draft['draft_id']}/edit",
@@ -170,3 +172,4 @@ def test_edit_changes_hash_and_requires_new_approval(tmp_path, monkeypatch):
     updated = store.get_draft(draft["draft_id"], owner)
     assert updated["status"] == "proposed"
     assert "approval_token" not in updated
+    assert revoked[0][3] == first_hash

@@ -61,6 +61,42 @@ def register_approval_token(
     return approval.token_id
 
 
+def revoke_approval_tokens(
+    settings: MCPSettings,
+    user_id: str,
+    listing_id: str,
+    digest: str,
+) -> int:
+    with closing(connect(settings)) as connection:
+        ensure_seeded(connection, settings.seed)
+        cursor = connection.execute(
+            """
+            UPDATE approval_tokens SET used_at=?
+            WHERE user_id=? AND listing_id=? AND content_hash=? AND used_at IS NULL
+            """,
+            (int(time.time()), user_id, listing_id, digest),
+        )
+        connection.commit()
+        return cursor.rowcount
+
+
+def _active_approval_row(connection, approval, identity, listing_id, digest):
+    row = connection.execute(
+        """
+        SELECT expires_at, used_at FROM approval_tokens
+        WHERE token_id=? AND user_id=? AND listing_id=? AND content_hash=?
+        """,
+        (approval.token_id, identity.user_id, listing_id, digest),
+    ).fetchone()
+    if row is None:
+        raise TokenError("approbation inconnue")
+    if row["used_at"] is not None:
+        raise TokenError("approbation déjà utilisée")
+    if int(time.time()) >= row["expires_at"]:
+        raise TokenError("approbation expirée")
+    return row
+
+
 def get_seller_history(connection, seller_id: str, identity: Identity) -> dict:
     if not _valid_id(seller_id, "seller_"):
         raise ToolInputError("identifiant vendeur invalide")
@@ -194,6 +230,7 @@ def create_report(
         raise TokenError("approbation liée à une autre annonce")
     if approval.content_hash != digest:
         raise TokenError("contenu modifié depuis l'approbation")
+    _active_approval_row(connection, approval, identity, listing_id, digest)
     idempotency_key = hashlib.sha256(
         f"{identity.user_id}|{listing_id}|{digest}".encode("utf-8")
     ).hexdigest()
@@ -209,19 +246,7 @@ def create_report(
         }
     connection.execute("BEGIN IMMEDIATE")
     try:
-        token_row = connection.execute(
-            """
-            SELECT expires_at, used_at FROM approval_tokens
-            WHERE token_id=? AND user_id=? AND listing_id=? AND content_hash=?
-            """,
-            (approval.token_id, identity.user_id, listing_id, digest),
-        ).fetchone()
-        if token_row is None:
-            raise TokenError("approbation inconnue")
-        if token_row["used_at"] is not None:
-            raise TokenError("approbation déjà utilisée")
-        if int(time.time()) >= token_row["expires_at"]:
-            raise TokenError("approbation expirée")
+        _active_approval_row(connection, approval, identity, listing_id, digest)
         created_at = _now_iso()
         report_id = f"report_{secrets.token_hex(8)}"
         connection.execute(

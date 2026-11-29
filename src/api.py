@@ -20,7 +20,7 @@ from mcp_server.security import (
     issue_identity_token,
     verify_approval_token,
 )
-from mcp_server.service import register_approval_token
+from mcp_server.service import register_approval_token, revoke_approval_tokens
 
 from .agent import AgentWorkflow, WorkflowDeps, create_checkpointer, validate_answer
 from .auth import InvalidApiKey, resolve_role
@@ -339,12 +339,13 @@ def reject_draft(
     draft_id: str,
     x_api_key: str | None = Header(default=None, alias="X-API-Key"),
 ) -> DraftResponse:
-    settings, _, user_id, role, token = _require_identity(x_api_key)
+    settings, mcp_settings, user_id, role, token = _require_identity(x_api_key)
     store = get_draft_store(settings)
     draft = _draft_or_404(store, draft_id, user_id)
     if draft["status"] == "created":
         raise HTTPException(status_code=409, detail="signalement déjà créé")
     try:
+        revoke_approval_tokens(mcp_settings, user_id, draft["listing_id"], draft["content_hash"])
         store.reject_draft(draft_id, user_id)
     except DraftError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -359,12 +360,13 @@ def edit_draft(
     payload: DraftEditRequest,
     x_api_key: str | None = Header(default=None, alias="X-API-Key"),
 ) -> DraftResponse:
-    settings, _, user_id, role, token = _require_identity(x_api_key)
+    settings, mcp_settings, user_id, role, token = _require_identity(x_api_key)
     store = get_draft_store(settings)
     draft = _draft_or_404(store, draft_id, user_id)
     if draft["status"] == "created":
         raise HTTPException(status_code=409, detail="signalement déjà créé")
     try:
+        revoke_approval_tokens(mcp_settings, user_id, draft["listing_id"], draft["content_hash"])
         store.edit_draft(draft_id, user_id, payload.reason, payload.description)
     except DraftError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc

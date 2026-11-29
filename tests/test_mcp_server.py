@@ -13,7 +13,7 @@ from mcp_server.security import (
     issue_identity_token,
     verify_approval_token,
 )
-from mcp_server.service import register_approval_token
+from mcp_server.service import register_approval_token, revoke_approval_tokens
 
 
 @pytest.fixture
@@ -143,7 +143,7 @@ def test_approval_is_bound_to_user_content_and_single_use(mcp_settings):
         identity(mcp_settings),
     )
     assert result["status"] == "created"
-    replay = call(
+    replay = error_message(
         mcp_settings,
         "create_report",
         {
@@ -154,8 +154,21 @@ def test_approval_is_bound_to_user_content_and_single_use(mcp_settings):
         },
         identity(mcp_settings),
     )
-    assert replay["status"] == "already_exists"
-    assert replay["report_id"] == result["report_id"]
+    assert "déjà utilisée" in replay
+    second_token, _, _ = approved(mcp_settings)
+    idempotent = call(
+        mcp_settings,
+        "create_report",
+        {
+            "listing_id": "listing_001",
+            "reason": reason,
+            "description": description,
+            "approval_token": second_token,
+        },
+        identity(mcp_settings),
+    )
+    assert idempotent["status"] == "already_exists"
+    assert idempotent["report_id"] == result["report_id"]
     changed = error_message(
         mcp_settings,
         "create_report",
@@ -180,6 +193,24 @@ def test_approval_is_bound_to_user_content_and_single_use(mcp_settings):
         identity(mcp_settings, "user-2"),
     )
     assert "autre utilisateur" in other_user
+
+
+def test_revoked_approval_cannot_create_report(mcp_settings):
+    token, reason, description = approved(mcp_settings)
+    digest = content_hash(reason, description)
+    assert revoke_approval_tokens(mcp_settings, "user-1", "listing_001", digest) == 1
+    message = error_message(
+        mcp_settings,
+        "create_report",
+        {
+            "listing_id": "listing_001",
+            "reason": reason,
+            "description": description,
+            "approval_token": token,
+        },
+        identity(mcp_settings),
+    )
+    assert "déjà utilisée" in message
 
 
 def test_approval_token_is_not_logged(mcp_settings):
