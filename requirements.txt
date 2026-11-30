@@ -1,3 +1,5 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+
 torch==2.15.0+cpu
 fastapi==0.163.2
 uvicorn[standard]==0.54.0
