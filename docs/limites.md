@@ -23,6 +23,8 @@ Origine des chiffres : **vrai modèle** = Ollama `qwen2.5vl:3b` ; **factice** = 
 | 13 | Les résultats held-out changent d'une passe à l'autre. | Référence : `none` 95 %, `base` 55 %, `ft` 100 % ; rejeu : `none` 100 %, `base` 100 %, `ft` 95 %. | vrai modèle + déterministe | Les pourcentages ne sont pas stables ; ils ne prouvent pas un effet du reranker. | Rapporter l'écart comme bruit, jamais comme gain ou régression attribuable au reranker. |
 | 14 | Le V2A « 100 % visuel » n'est pas une validation du vrai VLM. | `eval/final_run/results_v2a.md` : 6 questions avec `VLM=0`, 2 avec `VLM=1` ; backend `FakeVisualBackend`. | factice | La perfection affichée est celle du chemin OCR/factice, pas du modèle visuel réel. | Toujours distinguer la campagne factice de la campagne image réelle (5 images). |
 | 15 | Les seuils CLIP restent calibrés sur un jeu synthétique. | `docs/image_similarity.md` : 43 images générées, graine `20261120`. | déterministe | Aucune garantie sur de vraies captures d'annonces. | Ne pas transférer ces seuils à des données réelles sans nouvelle validation. |
+| 16 | Docker Compose est écrit mais non validé en exécution. | `docs/PHASE4.md` : build interrompu sous 4 Gio ; espace libre descendu à 0,016 Gio ; daemon Docker inaccessible. | environnement | Le build a saturé le disque et l'image embarque PyTorch ; aucun service Docker n'a été validé. | Utiliser le lancement local `scripts/run_phase4_local.ps1` ; ne relancer Docker qu'après libération d'espace. |
+| 17 | Le bot Telegram n'est pas réalisé. | README, étape 4 : aucun client Telegram livré. | périmètre | Le client de référence reste Streamlit en local. | Ne pas présenter le bot Telegram comme livré. |
 
 ## Ce qui reste vrai malgré ces échecs
 

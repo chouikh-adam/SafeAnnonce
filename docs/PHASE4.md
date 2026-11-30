@@ -36,18 +36,22 @@ La PHASE 4 Docker n'est **pas validée**. Le build a été interrompu par la rè
 - `mcp_server/config.py` : ajout de `MCP_URL`.
 - `mcp_server/client.py` : branche `streamable-http`, mode mémoire conservé par défaut.
 
-## Repli local non exécuté
+## Repli local testé
 
-Le script existe mais n'a pas été lancé car le disque est sous le seuil d'arrêt.
+Le script a été lancé une seule fois, après le contrôle d'intégrité et les tests :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\run_phase4_local.ps1
 ```
 
-Il utilise `api=8010`, `ui=8510`, `mcp=8766`, le Qdrant local et n'utilise pas Docker.
+- Démarrage local : `api=8010`, `ui=8510`, `mcp=8766`, Qdrant local, sans Docker.
+- API : `GET /health` a répondu `status=ok` et a listé les trois outils MCP.
+- Streamlit : `GET /` a répondu `HTTP 200`.
+- MCP distant : `get_seller_history("seller_001")` a répondu `HTTP 200` via `streamable-http`.
+- Les trois processus lancés ont ensuite été arrêtés ; les ports `8010`, `8510` et `8766` sont redevenus libres.
 
-## Conditions pour reprendre
+## Conditions pour reprendre Docker
 
-1. Libérer au moins 4 GiB puis rétablir le daemon Docker.
+1. Libérer au moins 6 GiB puis rétablir le daemon Docker.
 2. Vérifier que les conteneurs TP2 sont toujours dans leur état initial.
 3. Reprendre uniquement avec `docker compose up --build -d` et la même surveillance disque.

@@ -75,6 +75,16 @@ powershell -File .\scripts\run_demo.ps1
 powershell -File .\scripts\stop_demo.ps1
 ```
 
+## Lancement local de référence (Phase 4)
+
+Le lancement de référence reste local, sans Docker :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run_phase4_local.ps1
+```
+
+`Dockerfile`, `.dockerignore` et `docker-compose.yml` sont écrits, mais le build et l'exécution complète ne sont **pas validés** : le build a saturé le disque et l'image embarque PyTorch. Détails dans `docs/PHASE4.md`.
+
 ## Pipeline V2B
 
 `OCR Tesseract` → décision d'appel VLM → `OllamaVision` optionnel → pHash/CLIP → RAG textuel BGE-M3 → reranker optionnel → `AnswerV2` Pydantic.
@@ -141,6 +151,7 @@ Une seule commande rejoue V1, held-out, V2A, V2B et V3, puis écrit `eval/result
 - Les 50 exemples de revue humaine ne sont pas vérifiés : le jeu d'entraînement reste non validé humainement.
 - Les exécutions Ollama ne sont pas parfaitement déterministes ; les écarts observés entre passes doivent être traités comme bruit.
 - Qdrant local ne gère pas la concurrence multi-processus : API et scripts d'évaluation ne doivent pas tourner simultanément.
+- Docker Compose est écrit mais non validé en exécution : le build a saturé le disque et l'image embarque PyTorch. Le lancement de référence est `scripts/run_phase4_local.ps1`.
 - Aucune mesure ci-dessus n'est une garantie : elle décrit uniquement ces jeux sur cette machine.
 
 ## Vérification et limites V3
@@ -149,11 +160,11 @@ Une seule commande rejoue V1, held-out, V2A, V2B et V3, puis écrit `eval/result
 - Cinq scénarios ont été rejoués avec Ollama `qwen2.5vl:3b` et des latences réelles sont rapportées dans `eval/results_v3.md`.
 - Le rejeu détaillé de six scénarios API + MCP est rapporté dans `docs/demo_v3_results.md` et, pour la consolidation BLOC B, dans `eval/final_run/results_v3_demo.md` : 16 observations conformes sur 16, une seule exécution locale.
 - Aucun signalement réel n'est envoyé : le serveur MCP est fictif et local.
-- Le bot Telegram et le déploiement restent hors du périmètre livré.
+- Le bot Telegram n'est pas réalisé ; le déploiement Docker n'est pas validé en exécution.
 
 ## Étapes non implémentées
 
-- Docker Compose et déploiement.
+- Build et exécution complète Docker Compose non validés (fichiers écrits ; disque insuffisant).
 - Bot Telegram et client distribué (étape 4).
 - Scraping de sites réels, données personnelles réelles et envoi de plainte officielle.
 - Test de charge, garantie de latence et validation hors du jeu synthétique local.
