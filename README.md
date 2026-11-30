@@ -26,7 +26,7 @@ Assistant documentaire francophone pour repérer des **signaux de risque** dans 
 ## Prérequis
 
 - Python 3.12.10 testé ; le `python` global de cette machine est 3.14.0 et ne doit pas être utilisé pour le projet.
-- Espace disque suffisant : une installation propre a échoué avec environ 1,11 Gio libres ; détails dans `docs/INSTALL.md`.
+- Espace disque suffisant : une installation propre a échoué avec environ 1,11 Gio libres, puis réussi après nettoyage avec environ 8,15 Gio libres ; détails dans `docs/INSTALL.md`.
 - 16 Go de RAM conseillés.
 - Ollama avec `qwen2.5vl:3b` (`fb90415cde1e`), modèle assemblé manuellement car `ollama pull` échoue sur R2.
 - BGE-M3 (`BAAI/bge-m3`) chargé localement via `sentence-transformers`.
@@ -51,7 +51,7 @@ copy .env.example .env
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-`requirements.txt` seul ne suffit pas : PyTorch `+cpu` n'est pas trouvé sur l'index PyPI par défaut. L'installation propre n'a pas été menée à terme sur cette machine faute d'espace disque ; aucune réussite complète n'est affirmée ici.
+`requirements.txt` contient désormais `--extra-index-url https://download.pytorch.org/whl/cpu`, nécessaire car PyTorch `+cpu` n'est pas trouvé sur l'index PyPI par défaut. Une installation propre a réussi après libération d'espace : `PYTHON=3.12.10`, `TORCH=2.15.0+cpu`, `pip check` propre et 63 tests réussis dans le nouvel environnement.
 
 Lancer Ollama avec la variable utilisateur :
 
