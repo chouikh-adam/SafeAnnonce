@@ -1,6 +1,10 @@
 # Retour arrière — BLOC B
 
-État de référence avant BLOC B : tag `v3`, puis deux commits BLOC A (`1877bf3 deps: fix clean install with PyTorch CPU index`, `1f2a25c docs: record validated clean installation`). Le tag `v4-partiel` marque la livraison BLOC B une fois les commits créés.
+État de référence avant BLOC B : tag `v3`, puis deux commits BLOC A (`1877bf3 deps: fix clean install with PyTorch CPU index`, `1f2a25c docs: record validated clean installation`). Le tag `v4-partiel` marque la livraison BLOC B.
+
+Commits BLOC B, du plus ancien au plus récent :
+- `cda9974 eval: add consolidated BLOC B evaluation runner`
+- `4b1fc6c docs: record consolidated evaluation, limits and demo`
 
 Les fichiers suivants ont été restaurés automatiquement après les rejeux et ne doivent pas contenir de différence de contenu liée à l'évaluation : `docs/vlm_latency.md`, `eval/results_v2b_ranking.md`, `docs/image_similarity.md`. Les rapports V2B historiques `eval/results_v2b_heldout_*.md` n'ont pas été écrasés : les nouveaux rejeux sont dans `eval/final_run/`.
 
@@ -8,10 +12,11 @@ Les fichiers suivants ont été restaurés automatiquement après les rejeux et 
 
 ```powershell
 git log --oneline v3..HEAD
-git revert --no-edit <sha_du_commit_bloc_b>
+git revert --no-edit 4b1fc6c
+git revert --no-edit cda9974
 ```
 
-Répéter `git revert` pour chaque commit BLOC B, du plus récent au plus ancien. Si le tag `v4-partiel` a été créé :
+Les reverts se font du plus récent au plus ancien. Si le tag `v4-partiel` a été créé :
 
 ```powershell
 git tag -d v4-partiel
