@@ -1,10 +1,11 @@
-"""Client MCP local pour le workflow et les tests."""
+"""Client MCP local ou réseau pour le workflow et les tests."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from mcp import ClientSession
+from mcp.client.streamable_http import streamable_http_client
 from mcp.shared.memory import create_connected_server_and_client_session
 
 from .config import MCPSettings, get_settings
@@ -13,6 +14,28 @@ from .server import create_server
 
 class MCPToolError(RuntimeError):
     pass
+
+
+def _structured_result(result) -> dict:
+    if result.isError:
+        message = " ".join(
+            block.text for block in result.content if hasattr(block, "text") and block.text
+        )
+        raise MCPToolError(message.strip() or "erreur outil MCP")
+    structured = getattr(result, "structuredContent", None)
+    if structured is not None:
+        return dict(structured)
+    for block in result.content:
+        if hasattr(block, "text") and block.text:
+            import json
+
+            try:
+                value = json.loads(block.text)
+            except ValueError:
+                continue
+            if isinstance(value, dict):
+                return value
+    raise MCPToolError("réponse MCP structurée absente")
 
 
 class MCPClient:
@@ -26,27 +49,17 @@ class MCPClient:
         arguments: dict[str, Any],
         identity_token: str,
     ) -> dict:
+        if self.settings.url:
+            async with streamable_http_client(self.settings.url) as (read, write, _):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    result = await session.call_tool(
+                        name, arguments, meta={"identity_token": identity_token}
+                    )
+            return _structured_result(result)
         async with create_connected_server_and_client_session(self.server, raise_exceptions=True) as session:
             result = await session.call_tool(name, arguments, meta={"identity_token": identity_token})
-        if result.isError:
-            message = " ".join(
-                block.text for block in result.content if hasattr(block, "text") and block.text
-            )
-            raise MCPToolError(message.strip() or "erreur outil MCP")
-        structured = getattr(result, "structuredContent", None)
-        if structured is not None:
-            return dict(structured)
-        for block in result.content:
-            if hasattr(block, "text") and block.text:
-                import json
-
-                try:
-                    value = json.loads(block.text)
-                except ValueError:
-                    continue
-                if isinstance(value, dict):
-                    return value
-        raise MCPToolError("réponse MCP structurée absente")
+        return _structured_result(result)
 
 
 async def list_tool_names(settings: MCPSettings | None = None) -> list[str]:

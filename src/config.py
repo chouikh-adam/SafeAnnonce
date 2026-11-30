@@ -38,6 +38,7 @@ class Settings:
     ollama_model: str
     embedding_model: str
     qdrant_path: Path
+    qdrant_url: str
     corpus_dir: Path
     prompt_dir: Path
     log_path: Path
@@ -94,6 +95,7 @@ def get_settings() -> Settings:
         ollama_model=os.getenv("OLLAMA_MODEL", "qwen2.5vl:3b"),
         embedding_model=os.getenv("EMBEDDING_MODEL", "BAAI/bge-m3"),
         qdrant_path=_path("QDRANT_LOCAL_PATH", "./data/qdrant"),
+        qdrant_url=os.getenv("QDRANT_URL", "").strip(),
         corpus_dir=ROOT / "corpus",
         prompt_dir=ROOT / "prompts",
         log_path=_path("LOG_PATH", "./logs/runs.jsonl"),

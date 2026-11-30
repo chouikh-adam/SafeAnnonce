@@ -166,6 +166,8 @@ def extract_chunks(settings: Settings) -> tuple[list[Chunk], dict]:
 
 
 def make_client(settings: Settings) -> QdrantClient:
+    if settings.qdrant_url:
+        return QdrantClient(url=settings.qdrant_url)
     settings.qdrant_path.parent.mkdir(parents=True, exist_ok=True)
     return QdrantClient(path=str(settings.qdrant_path))
 
@@ -179,10 +181,10 @@ def build_index(
     chunks, params = extract_chunks(settings)
     index_version = compute_index_version(settings, params)
     if client is None:
-        if settings.qdrant_path.exists():
+        if not settings.qdrant_url and settings.qdrant_path.exists():
             shutil.rmtree(settings.qdrant_path)
         client = make_client(settings)
-    elif client.collection_exists(COLLECTION):
+    if client.collection_exists(COLLECTION):
         client.delete_collection(COLLECTION)
     client.create_collection(
         COLLECTION,

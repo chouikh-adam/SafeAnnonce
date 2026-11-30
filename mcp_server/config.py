@@ -33,6 +33,7 @@ class MCPSettings:
     transport: str
     host: str
     port: int
+    url: str
     seed: int
 
 
@@ -48,5 +49,6 @@ def get_settings() -> MCPSettings:
         transport=os.getenv("MCP_TRANSPORT", "stdio").strip().lower(),
         host=os.getenv("MCP_HOST", "127.0.0.1"),
         port=_int("MCP_PORT", 8765),
+        url=os.getenv("MCP_URL", "").strip(),
         seed=_int("MCP_SEED", 20261130),
     )
