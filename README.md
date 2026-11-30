@@ -117,10 +117,25 @@ Sortie `AnswerV2` : champs V1 plus `image_extractions`, `visual_findings`, `dupl
 - Latence médiane heldout : `none` **34,3 s**, `base` **3,6 s**, `ft` **15,2 s**, sous l'objectif 60 s.
 - Synthèse et limites : `eval/results_v2b.md`, `eval/results_v2b_ranking.md`, `docs/audit_honnete_v2b.md`.
 
+## Évaluation consolidée BLOC B
+
+Une seule commande rejoue V1, held-out, V2A, V2B et V3, puis écrit `eval/results_final.md` :
+
+```powershell
+.\.venv\Scripts\python.exe scripts\evaluate_final.py
+```
+
+- **Vrai modèle Ollama `qwen2.5vl:3b`** : V1 rappel@5 **100 %** et citations valides **100 %** ; held-out attentes **95 %**, mots-clés **25 %** ; V2A statuts **100 %** avec `FakeVisualBackend` ; V3 **16/16** observations conformes.
+- **Vrai VLM Ollama** : uniquement 5 images dans `eval/final_run/vlm_latency_real.md` ; 110 142 ms, 98 036 ms et 97 649 ms de VLM sur les photos, avec un outlier à 1 025 561 ms au total. Le budget 60 s n'est pas respecté.
+- **Déterministe BGE-M3 + CrossEncoder** : classement identique à la référence, nDCG@5 `none` **0,598**, `base` **0,453**, `ft` **0,348** ; `none` reste le mode par défaut, sans gain attribué au fine-tuning.
+- **Déterministe pHash + CLIP** : similarité identique à la référence ; précision pHash **28 %**, CLIP **55 %**, combiné **50 %** sur 43 images synthétiques.
+- **Factice** : la suite pytest reste à 63 tests réussis ; le V2A standard utilise `FakeVisualBackend` et ne prouve pas la qualité du vrai VLM.
+- Espace libre contrôlé à chaque étape avec arrêt sous 4 Gio ; aucun seuil, prompt ou jeu d'évaluation n'a été modifié. Détails et origine de chaque chiffre dans `eval/results_final.md`, `docs/limites.md` et `docs/demo_script.md`.
+
 ## Limites connues
 
 - Le finetuning améliore les réponses heldout mais dégrade le classement de passages sur les documents de test : aucun gain de généralisation n'est démontré.
-- VLM réel 512 px sur CPU : 116–138 s mesurés ; le budget global 60 s n'est **pas respecté** sur ce chemin.
+- VLM réel 512 px sur CPU : 97 649–110 142 ms de VLM mesurés au rejeu, avec un outlier à 1 025 561 ms au total ; le budget global 60 s n'est **pas respecté** sur ce chemin.
 - Le seuil pHash et les seuils CLIP sont calibrés sur 43 images synthétiques, sans garantie sur de vraies captures.
 - Une seule pertinence binaire par question de ranking ; la qualité rédactionnelle finale n'est pas mesurée par nDCG.
 - Les 50 exemples de revue humaine ne sont pas vérifiés : le jeu d'entraînement reste non validé humainement.
@@ -132,10 +147,16 @@ Sortie `AnswerV2` : champs V1 plus `image_extractions`, `visual_findings`, `dupl
 
 - Synthèse réelle : `eval/results_v3.md` ; scénarios : `eval/v3_scenarios.yaml`.
 - Cinq scénarios ont été rejoués avec Ollama `qwen2.5vl:3b` et des latences réelles sont rapportées dans `eval/results_v3.md`.
-- Le rejeu détaillé de six scénarios API + MCP est rapporté dans `docs/demo_v3_results.md` : 16 observations conformes sur 16, une seule exécution locale.
+- Le rejeu détaillé de six scénarios API + MCP est rapporté dans `docs/demo_v3_results.md` et, pour la consolidation BLOC B, dans `eval/final_run/results_v3_demo.md` : 16 observations conformes sur 16, une seule exécution locale.
 - Aucun signalement réel n'est envoyé : le serveur MCP est fictif et local.
 - Le bot Telegram et le déploiement restent hors du périmètre livré.
 
 ## Étapes non implémentées
 
-Bot Telegram et déploiement (étape 4).
+- Docker Compose et déploiement.
+- Bot Telegram et client distribué (étape 4).
+- Scraping de sites réels, données personnelles réelles et envoi de plainte officielle.
+- Test de charge, garantie de latence et validation hors du jeu synthétique local.
+- VLM 7B distant : seul `qwen2.5vl:3b` local a été utilisé.
+
+Retour arrière : `docs/rollback.md`.
