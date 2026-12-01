@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import re
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
 from .models import CitationV1, SignalV1
+from .models_v2 import DuplicateCandidateV2, ImageExtractionV2, VisualFindingV2
 
 StatusV3 = Literal[
     "answered",
@@ -23,6 +24,20 @@ class ProposedActionV3(BaseModel):
     reason: str = Field(min_length=5, max_length=200)
     description: str = Field(min_length=10, max_length=2000)
     content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class AgentErrorV3(BaseModel):
+    code: Literal[
+        "approval_expired",
+        "approval_already_used",
+        "approval_invalid",
+        "database_busy",
+        "internal_error",
+        "budget_exceeded",
+        "invalid_request",
+    ]
+    message: str
+    retryable: bool = False
 
 
 class WorkflowTraceV3(BaseModel):
@@ -44,6 +59,11 @@ class AnswerV3(BaseModel):
     uncertainties: list[str] = Field(default_factory=list)
     clarification_question: str | None = None
     proposed_action: ProposedActionV3 | None = None
+    image_extractions: list[ImageExtractionV2] = Field(default_factory=list)
+    visual_findings: list[VisualFindingV2] = Field(default_factory=list)
+    duplicate_candidates: list[DuplicateCandidateV2] = Field(default_factory=list)
+    mcp_history: dict[str, Any] | None = None
+    error: AgentErrorV3 | None = None
     trace: WorkflowTraceV3 = Field(default_factory=WorkflowTraceV3)
 
     @model_validator(mode="after")

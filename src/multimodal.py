@@ -1,6 +1,7 @@
 import re
 import time
 from pathlib import Path
+from typing import Callable
 
 from .backend import CallCounter
 from .config import Settings, get_settings
@@ -23,6 +24,40 @@ from .ocr import analyze_image, should_use_vlm
 from .rag import RAGService, format_messages, load_prompt
 from .visual_backend import BudgetedVisualBackend, OllamaVisualBackend
 
+ALLOWED_IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_IMAGES_PER_REQUEST = 4
+
+
+class ImageValidationError(ValueError):
+    pass
+
+
+def validate_image_paths(raw_paths: list[str], settings: Settings | None = None) -> list[Path]:
+    settings = settings or get_settings()
+    if len(raw_paths) > MAX_IMAGES_PER_REQUEST:
+        raise ImageValidationError(f"au plus {MAX_IMAGES_PER_REQUEST} images par demande")
+    root = settings.image_dir.resolve()
+    paths: list[Path] = []
+    for raw in raw_paths:
+        if not isinstance(raw, str) or not raw.strip():
+            raise ImageValidationError("chemin d'image vide")
+        candidate = Path(raw)
+        if not candidate.is_absolute():
+            candidate = (Path.cwd() / candidate).resolve()
+        if not candidate.is_relative_to(root):
+            candidate = (root / raw).resolve()
+        if not candidate.is_relative_to(root):
+            raise ImageValidationError("image hors du dossier autorisé")
+        if candidate.suffix.lower() not in ALLOWED_IMAGE_SUFFIXES:
+            raise ImageValidationError("type d'image non autorisé (jpg, jpeg, png, webp)")
+        if not candidate.is_file():
+            raise ImageValidationError("image introuvable")
+        if candidate.stat().st_size > MAX_IMAGE_BYTES:
+            raise ImageValidationError("image trop volumineuse (5 Mio maximum)")
+        paths.append(candidate)
+    return paths
+
 
 class MultimodalService:
     def __init__(
@@ -31,21 +66,30 @@ class MultimodalService:
         rag_service: RAGService | None = None,
         visual_backend=None,
         image_records: list[ImageRecord] | None = None,
+        listing_lookup: Callable[[str], list[str]] | None = None,
     ) -> None:
         self.settings = settings or get_settings()
         self.counter = CallCounter(self.settings.max_model_calls)
         self.rag = rag_service or RAGService(self.settings, enable_logging=False)
         base_visual = visual_backend or OllamaVisualBackend(self.settings)
-        self.visual_backend = (
-            base_visual
-            if isinstance(base_visual, BudgetedVisualBackend)
-            else BudgetedVisualBackend(base_visual, self.counter)
-        )
+        if isinstance(base_visual, BudgetedVisualBackend):
+            base_visual = base_visual.backend
+        self.base_visual = base_visual
+        self.visual_backend = BudgetedVisualBackend(base_visual, self.counter)
         self.records = image_records if image_records is not None else load_image_records(self.settings)
+        self.listing_lookup = listing_lookup
         prompt, self.visual_prompt_version = load_prompt(self.settings, "visual_analysis_v1.yaml")
         self.visual_prompt = prompt
 
-    def answer(self, question: str, image_paths: list[str | Path], api_key: str | None = None) -> AnswerV2:
+    def answer(
+        self,
+        question: str,
+        image_paths: list[str | Path],
+        api_key: str | None = None,
+        counter: CallCounter | None = None,
+    ) -> AnswerV2:
+        counter = counter or self.counter
+        visual_backend = BudgetedVisualBackend(self.base_visual, counter)
         started = time.perf_counter()
         paths = [Path(path) for path in image_paths]
         extractions: list[ImageExtractionV2] = []
@@ -78,19 +122,23 @@ class MultimodalService:
             target = next((item for item in needing_vlm if item[1].kind == "photo_objet"), needing_vlm[0])
             path, record, ocr = target
             focus = self._focus(question, record)
-            response = self.visual_backend.describe(path, focus)
+            response = visual_backend.describe(path, focus)
             vlm_ms = response.latency_ms
             vlm_calls = 1
+            unreadable = not response.text.strip() or bool(
+                re.search(r"je ne (?:peux|parviens) pas (?:à )?(?:voir|lire)|image (?:est )?(?:floue|illisible)", response.text, re.I)
+            )
             extractions.append(
                 ImageExtractionV2(
                     image_id=record.image_id,
                     source="vlm",
                     text=response.text,
                     fields=ocr.fields,
-                    quality="non_lisible" if not response.text.strip() else "usable",
+                    quality="non_lisible" if unreadable else "usable",
                 )
             )
-            findings.extend(self._findings_from_text(response.text, ocr.fields, record.image_id))
+            if not unreadable:
+                findings.extend(self._findings_from_text(response.text, ocr.fields, record.image_id))
             if len(needing_vlm) > 1:
                 uncertainties.append(
                     f"{len(needing_vlm) - 1} image(s) supplémentaire(s) n’ont pas pu être analysée(s) : un seul appel VLM est autorisé par demande."
@@ -98,12 +146,13 @@ class MultimodalService:
 
         duplicates, duplicate_checks = self._find_duplicates(paths)
         for candidate in duplicates:
+            linked = f" ; annonces liées : {', '.join(candidate.listing_ids)}" if candidate.listing_ids else ""
             findings.append(
                 VisualFindingV2(
                     type="annonce_copiee",
                     description=(
                         f"Une forte ressemblance visuelle existe avec l’image {candidate.matched_image_id} "
-                        f"(distance pHash {candidate.distance}). À vérifier manuellement."
+                        f"(distance pHash {candidate.distance}{linked}). À vérifier manuellement."
                     ),
                     image_ids=[candidate.image_id, candidate.matched_image_id],
                 )
@@ -114,7 +163,7 @@ class MultimodalService:
         if len(re.findall(r"\w+", retrieval_question, flags=re.UNICODE)) < 6:
             retrieval_question = f"{retrieval_question} documents signaux risque annonce".strip()
         image_queries = [item.text for item in extractions if item.text.strip()]
-        rag_result = self.rag.answer(retrieval_question, api_key, self.counter, image_queries=image_queries)
+        rag_result = self.rag.answer(retrieval_question, api_key, counter, image_queries=image_queries)
         rag_answer = rag_result.answer
 
         parts = [rag_answer.answer]
@@ -125,11 +174,33 @@ class MultimodalService:
         answer_text = "\n".join(part for part in parts if part.strip())
 
         status = rag_answer.status
-        if status == "abstained" and findings:
+        clarification_question = rag_answer.clarification_question
+        if paths and not any(item.quality == "usable" and item.text.strip() for item in extractions):
+            status = "needs_clarification"
+            clarification_question = (
+                "L’image fournie est illisible ou inexploitable. Pouvez-vous renvoyer une capture nette, "
+                "en évitant le flou et les reflets, ou décrire le texte visible ?"
+            )
+            answer_text = "Je ne peux pas exploiter l’image fournie.\n" + answer_text
+        elif status == "abstained" and findings:
             status = "answered"
-        signals = [SignalV1(type=signal.type, description=signal.description, citation_ids=signal.citation_ids)
-                   for signal in rag_answer.signals]
-        signals.extend(SignalV1(type=finding.type, description=finding.description) for finding in findings)
+        signals = [
+            SignalV1(
+                type=signal.type,
+                description=signal.description,
+                citation_ids=signal.citation_ids,
+                origin=signal.origin,
+            )
+            for signal in rag_answer.signals
+        ]
+        signals.extend(
+            SignalV1(
+                type=finding.type,
+                description=finding.description,
+                origin="hypothese_non_confirmee" if finding.type == "annonce_copiee" else "observation_visuelle",
+            )
+            for finding in findings
+        )
 
         return AnswerV2(
             status=status,
@@ -137,7 +208,7 @@ class MultimodalService:
             signals=signals,
             citations=rag_answer.citations,
             uncertainties=[*rag_answer.uncertainties, *uncertainties],
-            clarification_question=rag_answer.clarification_question,
+            clarification_question=clarification_question,
             image_extractions=extractions,
             visual_findings=findings,
             duplicate_candidates=duplicates,
@@ -241,9 +312,18 @@ class MultimodalService:
                             matched_image_id=record.image_id,
                             method="phash",
                             distance=distance,
+                            listing_ids=self._listing_ids(record.image_id),
                         )
                     )
         return candidates[:8], checks
+
+    def _listing_ids(self, image_id: str) -> list[str]:
+        if self.listing_lookup is None:
+            return []
+        try:
+            return list(dict.fromkeys(self.listing_lookup(image_id)))
+        except Exception:
+            return []
 
     @staticmethod
     def _safe_text(text: str) -> str:

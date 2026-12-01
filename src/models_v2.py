@@ -27,6 +27,7 @@ class DuplicateCandidateV2(BaseModel):
     matched_image_id: str
     method: Literal["phash"]
     distance: int = Field(ge=0)
+    listing_ids: list[str] = Field(default_factory=list)
 
 
 class PipelineTraceV2(BaseModel):

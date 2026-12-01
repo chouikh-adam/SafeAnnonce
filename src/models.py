@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 StatusV1 = Literal["answered", "needs_clarification", "abstained", "report_proposed"]
+SignalOriginV1 = Literal["documentaire", "observation_visuelle", "hypothese_non_confirmee"]
 
 
 class CitationV1(BaseModel):
@@ -20,6 +21,7 @@ class SignalV1(BaseModel):
     type: str
     description: str
     citation_ids: list[str] = Field(default_factory=list)
+    origin: SignalOriginV1 = "documentaire"
 
 
 class AnswerV1(BaseModel):

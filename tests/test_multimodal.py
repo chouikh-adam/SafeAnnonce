@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -8,7 +9,7 @@ from src.backend import BudgetExceeded, CallCounter
 from src.config import get_settings
 from src.image_index import load_image_records
 from src.models_v2 import AnswerV2, PipelineTraceV2
-from src.multimodal import MultimodalService
+from src.multimodal import MAX_IMAGE_BYTES, MultimodalService, validate_image_paths
 from src.ocr import analyze_image, should_use_vlm
 from src.visual_backend import FakeVisualBackend
 
@@ -86,3 +87,68 @@ def test_multimodal_calls_vlm_at_most_once(indexed):
     assert result.trace.vlm_calls == 1
     assert len(visual.paths) == 1
     assert any("un seul appel VLM" in item for item in result.uncertainties)
+
+
+def test_blurry_image_requests_clarification(indexed):
+    passage = first_public_passage(indexed)
+    rag = make_service(indexed, [answer_json(passage.brief, passage.element_id), evidence_json()])
+    visual = FakeVisualBackend(["Je ne peux pas voir la photo, elle est illisible."])
+    service = MultimodalService(
+        settings=indexed[0],
+        rag_service=rag,
+        visual_backend=visual,
+        image_records=load_image_records(indexed[0]),
+    )
+    result = service.answer(
+        "Que montre cette capture ?",
+        [_image("floue_photo_objet.jpg")],
+        next(iter(indexed[0].api_keys)),
+    )
+
+    assert result.status == "needs_clarification"
+    assert result.clarification_question
+    assert result.trace.vlm_calls == 1
+
+
+def test_duplicate_candidate_carries_listing_ids(indexed):
+    passage = first_public_passage(indexed)
+    rag = make_service(indexed, [answer_json(passage.brief, passage.element_id), evidence_json()])
+    service = MultimodalService(
+        settings=indexed[0],
+        rag_service=rag,
+        visual_backend=FakeVisualBackend(),
+        image_records=load_image_records(indexed[0]),
+        listing_lookup=lambda image_id: ["listing_001"] if image_id == "duplicate_capture_voiture" else [],
+    )
+    result = service.answer(
+        "Quels signaux pour cette annonce de voiture ?",
+        [_image("capture_voiture_prix.jpg")],
+        next(iter(indexed[0].api_keys)),
+    )
+
+    assert any(
+        item.matched_image_id == "duplicate_capture_voiture" and item.listing_ids == ["listing_001"]
+        for item in result.duplicate_candidates
+    )
+    assert all(
+        signal.origin in {"documentaire", "observation_visuelle", "hypothese_non_confirmee"}
+        for signal in result.signals
+    )
+
+
+def test_image_validation_rejects_unauthorized_type_and_size(tmp_path):
+    settings = replace(get_settings(), image_dir=tmp_path)
+    bad = tmp_path / "capture.txt"
+    bad.write_text("pas une image", encoding="utf-8")
+    with pytest.raises(ValueError):
+        validate_image_paths([str(bad)], settings)
+
+    big = tmp_path / "capture.jpg"
+    big.write_bytes(b"0" * (MAX_IMAGE_BYTES + 1))
+    with pytest.raises(ValueError):
+        validate_image_paths([str(big)], settings)
+
+    outside = Path(settings.image_dir).parent / "hors_dossier.jpg"
+    outside.write_bytes(b"0")
+    with pytest.raises(ValueError):
+        validate_image_paths([str(outside)], settings)
