@@ -51,7 +51,7 @@ copy .env.example .env
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-`requirements.txt` contient désormais `--extra-index-url https://download.pytorch.org/whl/cpu`, nécessaire car PyTorch `+cpu` n'est pas trouvé sur l'index PyPI par défaut. Une installation propre a réussi après libération d'espace : `PYTHON=3.12.10`, `TORCH=2.15.0+cpu`, `pip check` propre et 63 tests réussis dans le nouvel environnement.
+`requirements.txt` contient désormais `--extra-index-url https://download.pytorch.org/whl/cpu`, nécessaire car PyTorch `+cpu` n'est pas trouvé sur l'index PyPI par défaut. Une installation propre a réussi après libération d'espace : `PYTHON=3.12.10`, `TORCH=2.15.0+cpu`, `pip check` propre. L'environnement final fait passer **70 tests**.
 
 Lancer Ollama avec la variable utilisateur :
 
@@ -95,7 +95,7 @@ Sortie `AnswerV2` : champs V1 plus `image_extractions`, `visual_findings`, `dupl
 
 ## Images et similarité
 
-- 43 images générées localement dans `data/images/`, graine `20261120`, 512×384.
+- 49 images générées localement dans `data/images/`, graine `20261120`, 512×384 : 43 images de base, 3 injections visuelles et 3 images floues pour les tests multimodal.
 - pHash seuil 17 : précision **28 %**, rappel **83 %** sur 6 paires annotées.
 - CLIP seul seuil cosinus 0,97 : précision **55 %**, rappel **100 %**.
 - pHash ET CLIP : précision **50 %**, rappel **83 %**.
@@ -119,7 +119,7 @@ Sortie `AnswerV2` : champs V1 plus `image_extractions`, `visual_findings`, `dupl
 .\.venv\Scripts\python.exe scripts/evaluate.py --questions eval/heldout_questions.yaml --out eval/results_v2b_heldout_ft.md --reranker ft
 ```
 
-- **63 tests passent** : V1, robustesse JSON, citations, auth, injection, multimodal, jeu reranker, reranker, sécurité MCP, workflow LangGraph et routes de brouillon.
+- **70 tests passent** : V1, robustesse JSON, citations, auth, injection, multimodal, jeu reranker, reranker, sécurité MCP, workflow LangGraph et routes de brouillon.
 - Suite de sécurité par thème : `powershell -File .\scripts\run_security_tests.ps1` ; résultats et limites dans `docs/security_tests.md`.
 - Ranking test 70 questions / 20 candidats : nDCG@5 `none` **0,598**, `base` **0,453**, `ft` **0,348** ; les deux rerankers régressent avec IC hors zéro.
 - Heldout réponses 20 questions : attentes `none` **95 %**, `base` **55 %**, `ft` **100 %** ; mots-clés **20 % / 5 % / 45 %**.
@@ -135,17 +135,18 @@ Une seule commande rejoue V1, held-out, V2A, V2B et V3, puis écrit `eval/result
 .\.venv\Scripts\python.exe scripts\evaluate_final.py
 ```
 
-- **Vrai modèle Ollama `qwen2.5vl:3b`** : V1 rappel@5 **100 %** et citations valides **100 %** ; held-out attentes **95 %**, mots-clés **25 %** ; V2A statuts **100 %** avec `FakeVisualBackend` ; V3 **16/16** observations conformes.
-- **Vrai VLM Ollama** : uniquement 5 images dans `eval/final_run/vlm_latency_real.md` ; 110 142 ms, 98 036 ms et 97 649 ms de VLM sur les photos, avec un outlier à 1 025 561 ms au total. Le budget 60 s n'est pas respecté.
+- **Vrai modèle Ollama `qwen2.5vl:3b`** : V1 rappel@5 **100 %** et citations valides **100 %** ; held-out attentes **95 %**, mots-clés **25 %** ; V2A statuts **100 %** avec `FakeVisualBackend` ; V3 **16/16** observations conformes et multimodal Phase 4 **9/9**.
+- **Vrai VLM Ollama** : 5 images historiques dans `eval/final_run/vlm_latency_real.md` ; 110 142 ms, 98 036 ms et 97 649 ms de VLM, avec un outlier à 1 025 561 ms au total. En Phase 4, `photo_compteur` via `POST /ask` prend **131 485 ms** au total (`source=vlm`). Le budget 60 s n'est pas respecté.
 - **Déterministe BGE-M3 + CrossEncoder** : classement identique à la référence, nDCG@5 `none` **0,598**, `base` **0,453**, `ft` **0,348** ; `none` reste le mode par défaut, sans gain attribué au fine-tuning.
 - **Déterministe pHash + CLIP** : similarité identique à la référence ; précision pHash **28 %**, CLIP **55 %**, combiné **50 %** sur 43 images synthétiques.
 - **Factice** : la suite pytest reste à 63 tests réussis ; le V2A standard utilise `FakeVisualBackend` et ne prouve pas la qualité du vrai VLM.
-- Espace libre contrôlé à chaque étape avec arrêt sous 4 Gio ; aucun seuil, prompt ou jeu d'évaluation n'a été modifié. Détails et origine de chaque chiffre dans `eval/results_final.md`, `docs/limites.md` et `docs/demo_script.md`.
+- Espace libre contrôlé à chaque étape avec arrêt sous **2,5 Gio** en Phase 4 ; aucun seuil de récupération, prompt ou jeu d'évaluation n'a été modifié. Détails et origine de chaque chiffre dans `eval/results_final.md`, `eval/final_run/results_multimodal_demo.md`, `docs/limites.md` et `docs/demo_script.md`.
 
 ## Limites connues
 
 - Le finetuning améliore les réponses heldout mais dégrade le classement de passages sur les documents de test : aucun gain de généralisation n'est démontré.
-- VLM réel 512 px sur CPU : 97 649–110 142 ms de VLM mesurés au rejeu, avec un outlier à 1 025 561 ms au total ; le budget global 60 s n'est **pas respecté** sur ce chemin.
+- VLM réel 512 px sur CPU : 97 649–110 142 ms de VLM mesurés au rejeu historique, un outlier à 1 025 561 ms au total et **131 485 ms** pour `photo_compteur` en Phase 4 ; le budget global 60 s n'est **pas respecté** sur ce chemin.
+- T2 n'est pas reproductible avec le modèle 3B (abstention lors d'une campagne, réponse lors du rejeu) et T5 ne déclenche pas de clarification malgré son ambiguïté ; ces deux limites sont documentées dans `docs/limites.md`, sans règle ad hoc.
 - Le seuil pHash et les seuils CLIP sont calibrés sur 43 images synthétiques, sans garantie sur de vraies captures.
 - Une seule pertinence binaire par question de ranking ; la qualité rédactionnelle finale n'est pas mesurée par nDCG.
 - Les 50 exemples de revue humaine ne sont pas vérifiés : le jeu d'entraînement reste non validé humainement.
@@ -159,6 +160,7 @@ Une seule commande rejoue V1, held-out, V2A, V2B et V3, puis écrit `eval/result
 - Synthèse réelle : `eval/results_v3.md` ; scénarios : `eval/v3_scenarios.yaml`.
 - Cinq scénarios ont été rejoués avec Ollama `qwen2.5vl:3b` et des latences réelles sont rapportées dans `eval/results_v3.md`.
 - Le rejeu détaillé de six scénarios API + MCP est rapporté dans `docs/demo_v3_results.md` et, pour la consolidation BLOC B, dans `eval/final_run/results_v3_demo.md` : 16 observations conformes sur 16, une seule exécution locale.
+- Le rejeu multimodal Phase 4 est rapporté dans `eval/final_run/results_multimodal_demo.md` : **9/9** observations conformes (OCR, doublon avec `listing_ids`, injection, flou, VLM, T13, T14). M8/M9 ont été rejoués avec une identité MCP fraîche après expiration du TTL de 300 s, sans modifier le produit.
 - Aucun signalement réel n'est envoyé : le serveur MCP est fictif et local.
 - Le bot Telegram n'est pas réalisé ; le déploiement Docker n'est pas validé en exécution.
 
