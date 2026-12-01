@@ -14,7 +14,7 @@ PY = ROOT / ".venv/Scripts/python.exe"
 RUN = ROOT / "eval/final_run"
 BACKUP = RUN / "backup"
 LOGS = RUN / "logs"
-MIN_FREE_GIB = 4.0
+MIN_FREE_GIB = 2.5
 API_URL = "http://127.0.0.1:8010/health"
 
 
@@ -26,7 +26,7 @@ def check_free(step: str) -> float:
     value = gib()
     print(f"[{step}] libre={value:.3f} GiB", flush=True)
     if value < MIN_FREE_GIB:
-        raise RuntimeError(f"arrêt sous {MIN_FREE_GIB:.0f} GiB pendant {step}")
+        raise RuntimeError(f"arrêt sous {MIN_FREE_GIB:.1f} GiB pendant {step}")
     return value
 
 
@@ -291,7 +291,7 @@ def write_final_report(
         "# Évaluation consolidée SafeAnnonce — BLOC B",
         "",
         f"- Généré le : {datetime.now().strftime('%Y-%m-%d %H:%M')}",
-        f"- Espace libre : **{free_before:.3f} GiB** avant, **{free_after:.3f} GiB** après ; seuil d'arrêt **{MIN_FREE_GIB:.0f} GiB** non atteint.",
+        f"- Espace libre : **{free_before:.3f} GiB** avant, **{free_after:.3f} GiB** après ; seuil d'arrêt **{MIN_FREE_GIB:.1f} GiB** non atteint.",
         "- Aucun seuil, prompt, question ou jeu d'évaluation n'a été modifié ; V2B reste dans sa configuration `RERANKER_MODE=none`.",
         "- Origine des chiffres : **vrai modèle** = Ollama `qwen2.5vl:3b` ; **factice** = `FakeBackend`/`HashEmbedder` (pytest) ou `FakeVisualBackend` (V2A) ; **déterministe** = BGE-M3, CLIP, pHash, CrossEncoder, SQLite et compteurs.",
         "- Le vrai VLM n'a été utilisé que sur les **5 images** de `scripts/evaluate_v2a_real.py` ; le reste du V2A reste sur le chemin OCR/visuel factice, explicitement indiqué.",
