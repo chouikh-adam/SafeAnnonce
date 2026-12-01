@@ -5,15 +5,20 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import inspect
+import time
 import uuid
+from contextlib import closing
+from functools import lru_cache
 from pathlib import Path
 
+import yaml
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from mcp_server.client import MCPClient
 from mcp_server.config import MCPSettings, get_settings as get_mcp_settings
+from mcp_server.db import connect as connect_mcp, ensure_seeded as ensure_mcp_seeded
 from mcp_server.security import (
     TokenError,
     issue_approval_token,
@@ -29,7 +34,8 @@ from .config import Settings, get_settings
 from .drafts import DraftError, DraftForbiddenError, DraftNotFoundError, DraftStore
 from .image_index import load_image_index_version
 from .logging_utils import log_run
-from .rag import RAGService, load_prompt
+from .multimodal import ImageValidationError, MultimodalService, validate_image_paths
+from .rag import AnswerResult, RAGService, load_prompt
 from .retrieval import load_index_version
 
 app = FastAPI(title="SafeAnnonce V3", version="3.0")
@@ -41,6 +47,8 @@ app.add_middleware(
 )
 
 _service: RAGService | None = None
+_multimodal_service: MultimodalService | None = None
+_multimodal_settings: Settings | None = None
 _checkpointer = None
 _checkpointer_path: Path | None = None
 
@@ -75,6 +83,61 @@ def get_service() -> RAGService:
     if _service is None:
         _service = RAGService()
     return _service
+
+
+@lru_cache(maxsize=8)
+def _annotated_duplicate_groups(annotations_path: str) -> dict[str, str]:
+    path = Path(annotations_path)
+    if not path.exists():
+        return {}
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    groups: dict[str, str] = {}
+    for item in data.get("images", []):
+        if item.get("duplicate_group") and item.get("id"):
+            groups[str(item["id"])] = str(item["duplicate_group"])
+    return groups
+
+
+def _listing_ids_for_image(
+    image_id: str, mcp_settings: MCPSettings, app_settings: Settings
+) -> list[str]:
+    with closing(connect_mcp(mcp_settings)) as connection:
+        ensure_mcp_seeded(connection, mcp_settings.seed)
+        rows = connection.execute(
+            "SELECT listing_id FROM listings WHERE image_id=? ORDER BY listing_id",
+            (image_id,),
+        ).fetchall()
+        if not rows:
+            group = _annotated_duplicate_groups(
+                str(app_settings.image_dir / "annotations.yaml")
+            ).get(image_id)
+            if group:
+                rows = connection.execute(
+                    "SELECT listing_id FROM listings WHERE duplicate_group=? "
+                    "ORDER BY listing_id",
+                    (group,),
+                ).fetchall()
+    return [row["listing_id"] for row in rows]
+
+
+def get_multimodal_service(settings: Settings | None = None) -> MultimodalService:
+    global _multimodal_service, _multimodal_settings
+    config = settings or get_settings()
+    if _multimodal_service is None or _multimodal_settings != config:
+        _multimodal_service = MultimodalService(
+            settings=config,
+            rag_service=get_service(),
+            listing_lookup=lambda image_id: _listing_ids_for_image(
+                image_id, get_mcp_settings(), config
+            ),
+        )
+        _multimodal_settings = config
+    return _multimodal_service
+
+
+@app.on_event("startup")
+def _startup_multimodal() -> None:
+    get_multimodal_service()
 
 
 def get_draft_store(settings: Settings | None = None) -> DraftStore:
@@ -142,6 +205,7 @@ def build_workflow(
 ) -> AgentWorkflow:
     settings = get_settings()
     service = get_service()
+    multimodal_service = get_multimodal_service(settings)
     counter = CallCounter(settings.max_model_calls)
     store = get_draft_store(settings)
     _, answer_version = load_prompt(settings, "answer_v1.yaml")
@@ -156,6 +220,17 @@ def build_workflow(
         if accepts_counter:
             return service.answer(question, api_key, counter=counter)
         return service.answer(question, api_key)
+
+    def multimodal_answer(question: str, images: list[str]):
+        started = time.perf_counter()
+        answer = multimodal_service.answer(question, images, api_key, counter=counter)
+        return AnswerResult(
+            answer=answer,
+            role=role,
+            model_calls=counter.calls,
+            latency_ms=int((time.perf_counter() - started) * 1000),
+            citation_ids=[citation.element_id for citation in answer.citations],
+        )
 
     def log_execution(state: dict) -> None:
         trace = state.get("trace") or {}
@@ -180,6 +255,7 @@ def build_workflow(
     deps = WorkflowDeps(
         settings=settings,
         rag_answer=rag_answer,
+        multimodal_answer=multimodal_answer,
         mcp_client=MCPClient(),
         identity_token=identity_token,
         user_id=user_id,
@@ -261,6 +337,10 @@ def ask(
     x_api_key: str | None = Header(default=None, alias="X-API-Key"),
 ) -> dict:
     settings, mcp_settings, user_id, role, token = _require_identity(x_api_key)
+    try:
+        image_paths = validate_image_paths(payload.images, settings)
+    except ImageValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     thread_id = uuid.uuid4().hex
     workflow = build_workflow(x_api_key or "", user_id, role, token, thread_id)
     try:
@@ -269,11 +349,18 @@ def ask(
                 "question": payload.question,
                 "listing_id": payload.listing_id,
                 "seller_id": payload.seller_id,
-                "images": payload.images,
+                "images": [str(path) for path in image_paths],
                 "thread_id": thread_id,
                 "uncertainties": [],
                 "signals": [],
                 "citations": [],
+                "mcp_results": {},
+                "mcp_history": None,
+                "image_extractions": [],
+                "visual_findings": [],
+                "duplicate_candidates": [],
+                "error": None,
+                "proposed_action": None,
             },
             thread_id,
         )

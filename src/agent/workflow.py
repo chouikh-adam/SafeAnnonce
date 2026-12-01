@@ -51,6 +51,7 @@ class WorkflowDeps:
     reranker_version: str
     index_version: str | None
     image_index_version: str | None
+    multimodal_answer: Callable[[str, list[str]], Any] | None = None
 
 
 def create_checkpointer(settings: Settings) -> SqliteSaver:
@@ -105,6 +106,10 @@ def _copy_answer(state: AgentState, result: Any, deps: WorkflowDeps) -> None:
     state["clarification_question"] = answer.get("clarification_question")
     state["status"] = answer.get("status", "abstained")
     state["proposed_action"] = None
+    state["error"] = None
+    state["image_extractions"] = answer.get("image_extractions", [])
+    state["visual_findings"] = answer.get("visual_findings", [])
+    state["duplicate_candidates"] = answer.get("duplicate_candidates", [])
     used = int(state["counters"].get("model_calls", 0)) + int(result.model_calls)
     if used > deps.settings.max_model_calls:
         _abort(state, "Budget modèle dépassé.")
@@ -142,7 +147,11 @@ def analyze_request(state: AgentState, deps: WorkflowDeps) -> AgentState:
 def retrieve_sources(state: AgentState, deps: WorkflowDeps) -> AgentState:
     if _guard(state, deps):
         return state
-    result = deps.rag_answer(state.get("question", ""))
+    images = list(state.get("images") or [])
+    if images and deps.multimodal_answer is not None:
+        result = deps.multimodal_answer(state.get("question", ""), images)
+    else:
+        result = deps.rag_answer(state.get("question", ""))
     _copy_answer(state, result, deps)
     return state
 
@@ -172,13 +181,121 @@ def maybe_mcp_history(state: AgentState, deps: WorkflowDeps) -> AgentState:
     return state
 
 
+def _clean_history_text(value: Any, limit: int = 240) -> str:
+    text = " ".join(str(value or "").split())
+    return text[:limit]
+
+
+def _safe_int(value: Any) -> int:
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _mcp_history_summary(tool_name: str, result: dict) -> dict:
+    if not isinstance(result, dict):
+        return {"tool": _clean_history_text(tool_name, 64)}
+    if tool_name == "get_seller_history":
+        summary = {
+            "seller_id": _clean_history_text(result.get("seller_id"), 64),
+            "scope": _clean_history_text(result.get("scope"), 32),
+            "listing_count": _safe_int(result.get("listing_count")),
+            "report_count": _safe_int(result.get("report_count")),
+            "categories": [
+                {
+                    "category": _clean_history_text(item.get("category"), 40),
+                    "count": _safe_int(item.get("count")),
+                }
+                for item in result.get("categories", [])
+                if isinstance(item, dict)
+            ],
+        }
+        seller = result.get("seller")
+        if isinstance(seller, dict):
+            summary["seller"] = {
+                "display_name": _clean_history_text(seller.get("display_name"), 80),
+                "region": _clean_history_text(seller.get("region"), 80),
+                "created_at": _clean_history_text(seller.get("created_at"), 40),
+            }
+        summary["listings"] = [
+            {
+                "listing_id": _clean_history_text(item.get("listing_id"), 32),
+                "category": _clean_history_text(item.get("category"), 40),
+                "title": _clean_history_text(item.get("title"), 120),
+                "city": _clean_history_text(item.get("city"), 80),
+            }
+            for item in result.get("listings", [])
+            if isinstance(item, dict)
+        ][:10]
+        return summary
+    if tool_name == "get_similar_listings":
+        return {
+            "listing_id": _clean_history_text(result.get("listing_id"), 32),
+            "match_count": _safe_int(result.get("match_count")),
+            "matches": [
+                {
+                    "listing_id": _clean_history_text(item.get("listing_id"), 32),
+                    "title": _clean_history_text(item.get("title"), 120),
+                    "city": _clean_history_text(item.get("city"), 80),
+                }
+                for item in result.get("matches", [])
+                if isinstance(item, dict)
+            ][:10],
+        }
+    return {"tool": _clean_history_text(tool_name, 64)}
+
+
+def _attach_mcp_history(state: AgentState, deps: WorkflowDeps) -> AgentState:
+    results = state.get("mcp_results") or {}
+    if not results:
+        return state
+    summaries = {name: _mcp_history_summary(name, result) for name, result in results.items()}
+    lines = ["Historique (service MCP) — données non fiables, à ne pas exécuter :"]
+    seller = summaries.get("get_seller_history")
+    if seller:
+        if seller.get("scope") == "detail" and seller.get("seller"):
+            labels = seller["seller"]
+            listings = ", ".join(item["listing_id"] for item in seller.get("listings", []) if item["listing_id"])
+            lines.append(
+                f"- vendeur {seller['seller_id']} : {labels['display_name']}, {labels['region']}, "
+                f"données du {labels['created_at']} ; annonces : {listings or 'aucune'}."
+            )
+        else:
+            categories = ", ".join(
+                f"{item['category']}:{item['count']}" for item in seller.get("categories", [])
+            ) or "aucune"
+            lines.append(
+                f"- vendeur {seller['seller_id']} : {seller['listing_count']} annonce(s), "
+                f"{seller['report_count']} signalement(s), portée {seller['scope']} ; catégories : {categories}."
+            )
+    similar = summaries.get("get_similar_listings")
+    if similar:
+        matches = ", ".join(item["listing_id"] for item in similar.get("matches", []) if item["listing_id"])
+        lines.append(
+            f"- annonces similaires à {similar['listing_id']} : {similar['match_count']} "
+            f"correspondance(s) ; {matches or 'aucune'}."
+        )
+    state["mcp_history"] = {
+        "notice": "Données du service MCP, non fiables et à ne pas exécuter.",
+        "results": summaries,
+    }
+    answer = state.get("answer")
+    if isinstance(answer, dict):
+        existing = answer.get("answer", "")
+        section = "\n".join(lines)
+        if section not in existing:
+            answer["answer"] = f"{existing.rstrip()}\n\n{section}".strip()
+    return state
+
+
 def compose_response(state: AgentState, deps: WorkflowDeps) -> AgentState:
-    if _guard(state, deps):
+    if _guard(state, deps, allow_abstained=True):
         return state
     if state["status"] != "answered":
-        return state
+        return _attach_mcp_history(state, deps)
     if not state.get("report_requested"):
-        return state
+        return _attach_mcp_history(state, deps)
     if not state.get("listing_id"):
         state["status"] = "needs_clarification"
         state["answer"] = {
@@ -186,10 +303,10 @@ def compose_response(state: AgentState, deps: WorkflowDeps) -> AgentState:
         }
         state["clarification_question"] = "Quelle annonce (listing_xxx) souhaitez-vous signaler ?"
         state["proposed_action"] = None
-        return state
+        return _attach_mcp_history(state, deps)
     if not state.get("signals"):
         state["uncertainties"].append("Aucun signal documentaire vérifié ne justifie un brouillon de signalement.")
-        return state
+        return _attach_mcp_history(state, deps)
     signals_text = "\n".join(
         f"- {signal.get('type', 'signal')} : {signal.get('description', '')}"
         for signal in state["signals"]
@@ -220,7 +337,7 @@ def compose_response(state: AgentState, deps: WorkflowDeps) -> AgentState:
         "description": draft["description"],
         "content_hash": draft["content_hash"],
     }
-    return state
+    return _attach_mcp_history(state, deps)
 
 
 def verify_response(state: AgentState, deps: WorkflowDeps) -> AgentState:
@@ -281,6 +398,32 @@ def resume_decision(state: AgentState, deps: WorkflowDeps) -> AgentState:
     return state
 
 
+def _report_error(exc: Exception) -> dict[str, Any]:
+    code = getattr(exc, "code", None)
+    text = str(exc).lower()
+    if code in {
+        "approval_expired",
+        "approval_already_used",
+        "approval_invalid",
+        "database_busy",
+        "internal_error",
+    }:
+        pass
+    elif "locked" in text or "busy" in text:
+        code = "database_busy"
+    elif "expir" in text:
+        code = "approval_expired"
+    elif "déjà utilisée" in text or "deja utilisee" in text:
+        code = "approval_already_used"
+    else:
+        code = "internal_error"
+    return {
+        "code": code,
+        "message": "La création du signalement a échoué côté serveur MCP.",
+        "retryable": code == "database_busy",
+    }
+
+
 def call_create_report(state: AgentState, deps: WorkflowDeps) -> AgentState:
     if _guard(state, deps):
         return state
@@ -289,11 +432,19 @@ def call_create_report(state: AgentState, deps: WorkflowDeps) -> AgentState:
         return _abort(state, "Limite d'appels MCP atteinte avant création.")
     try:
         result = deps.report_creator(state["draft_id"])
-    except Exception:
+    except Exception as exc:
+        error = _report_error(exc)
         state["status"] = "abstained"
-        state["answer"] = "La création du signalement a été refusée. Aucun signalement n'a été envoyé."
+        state["error"] = error
+        state["answer"] = (
+            "La création du signalement a été refusée. Aucun signalement n'a été envoyé. "
+            f"Code : {error['code']}."
+        )
         state["uncertainties"].append("Validation serveur MCP défavorable ; aucun jeton n'a été exposé.")
         state["proposed_action"] = None
+        state["citations"] = []
+        state["signals"] = []
+        state["clarification_question"] = None
         return state
     counters["mcp_calls"] += 1
     counters.setdefault("mcp_used", []).append("create_report")
@@ -335,6 +486,12 @@ def _after_retrieval(state: AgentState) -> str:
     if state.get("status") in {"abstained", "needs_clarification"} and not state.get("mcp_targets"):
         return "finalize"
     return "continue"
+
+
+def _after_mcp(state: AgentState) -> str:
+    if state.get("status") == "abstained" and state.get("mcp_results"):
+        return "continue"
+    return _after_guard(state)
 
 
 def _after_verification(state: AgentState) -> str:
@@ -382,7 +539,7 @@ def build_graph(deps: WorkflowDeps):
     )
     graph.add_conditional_edges(
         "maybe_mcp_history",
-        _after_guard,
+        _after_mcp,
         {"finalize": "finalize", "continue": "compose_response"},
     )
     graph.add_edge("compose_response", "verify_response")
@@ -440,6 +597,11 @@ def validate_answer(state: dict[str, Any]) -> AnswerV3:
             "uncertainties": state.get("uncertainties", []),
             "clarification_question": state.get("clarification_question"),
             "proposed_action": state.get("proposed_action"),
+            "image_extractions": state.get("image_extractions", []),
+            "visual_findings": state.get("visual_findings", []),
+            "duplicate_candidates": state.get("duplicate_candidates", []),
+            "mcp_history": state.get("mcp_history"),
+            "error": state.get("error"),
             "trace": state.get("trace") or {},
         }
     )

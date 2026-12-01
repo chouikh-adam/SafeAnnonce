@@ -18,12 +18,14 @@ class FakeWorkflow:
     def __init__(self):
         self.resumed = []
         self.invoked = 0
+        self.payloads = []
 
     def invoke(self, payload, thread_id):
         self.invoked += 1
+        self.payloads.append(payload)
         return {
-            "status": "report_proposed",
-            "answer": {"answer": "Brouillon prêt."},
+            "status": "answered",
+            "answer": {"answer": "Réponse de test."},
             "proposed_action": None,
             "counters": {"model_calls": 0, "mcp_calls": 0, "steps": 0},
             "trace": {},
@@ -43,6 +45,7 @@ def setup_api(tmp_path, monkeypatch):
         log_path=tmp_path / "runs.jsonl",
         drafts_db_path=tmp_path / "drafts.db",
         checkpoint_db_path=tmp_path / "checkpoints.db",
+        image_dir=tmp_path / "images",
     )
     mcp_settings = replace(
         get_mcp_settings(),
@@ -173,3 +176,34 @@ def test_edit_changes_hash_and_requires_new_approval(tmp_path, monkeypatch):
     assert updated["status"] == "proposed"
     assert "approval_token" not in updated
     assert revoked[0][3] == first_hash
+
+
+def test_ask_passes_validated_images_to_workflow(tmp_path, monkeypatch):
+    settings, _, _, workflows, client = setup_api(tmp_path, monkeypatch)
+    settings.image_dir.mkdir(parents=True)
+    image = settings.image_dir / "capture.jpg"
+    image.write_bytes(b"not decoded by the fake workflow")
+
+    response = client.post(
+        "/ask",
+        json={"question": "Que montre cette capture ?", "images": ["capture.jpg"]},
+        headers={"X-API-Key": settings.api_key_user},
+    )
+
+    assert response.status_code == 200
+    assert workflows[0][0].payloads[0]["images"] == [str(image.resolve())]
+
+
+def test_ask_rejects_image_outside_allowed_directory(tmp_path, monkeypatch):
+    settings, _, _, _, client = setup_api(tmp_path, monkeypatch)
+    settings.image_dir.mkdir(parents=True)
+    outside = tmp_path / "capture.jpg"
+    outside.write_bytes(b"x")
+
+    response = client.post(
+        "/ask",
+        json={"question": "Que montre cette capture ?", "images": [str(outside)]},
+        headers={"X-API-Key": settings.api_key_user},
+    )
+
+    assert response.status_code == 400

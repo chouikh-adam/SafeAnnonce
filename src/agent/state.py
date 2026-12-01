@@ -19,6 +19,11 @@ class AgentState(TypedDict, total=False):
     clarification_question: str | None
     proposed_action: dict[str, Any] | None
     mcp_results: dict[str, Any]
+    mcp_history: dict[str, Any] | None
+    image_extractions: list[dict[str, Any]]
+    visual_findings: list[dict[str, Any]]
+    duplicate_candidates: list[dict[str, Any]]
+    error: dict[str, Any] | None
     draft_id: str | None
     thread_id: str
     counters: dict[str, int]
