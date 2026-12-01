@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from mcp import ClientSession
@@ -13,15 +14,20 @@ from .server import create_server
 
 
 class MCPToolError(RuntimeError):
-    pass
+    def __init__(self, message: str, code: str | None = None) -> None:
+        super().__init__(message)
+        self.code = code
 
 
 def _structured_result(result) -> dict:
     if result.isError:
         message = " ".join(
             block.text for block in result.content if hasattr(block, "text") and block.text
-        )
-        raise MCPToolError(message.strip() or "erreur outil MCP")
+        ).strip()
+        match = re.search(r"\[([a-z_]+)\]\s*(.*)$", message, re.S)
+        if match:
+            raise MCPToolError(match.group(2).strip() or message, code=match.group(1))
+        raise MCPToolError(message or "erreur outil MCP")
     structured = getattr(result, "structuredContent", None)
     if structured is not None:
         return dict(structured)

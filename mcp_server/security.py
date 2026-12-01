@@ -14,7 +14,9 @@ from .config import MCPSettings
 
 
 class TokenError(ValueError):
-    pass
+    def __init__(self, message: str, code: str = "approval_invalid") -> None:
+        super().__init__(message)
+        self.code = code
 
 
 @dataclass(frozen=True)
@@ -72,7 +74,7 @@ def _verify(token: str, secret: str, token_type: str) -> dict:
     if not isinstance(exp, int) or not isinstance(iat, int):
         raise TokenError("dates du jeton MCP invalides")
     if now >= exp:
-        raise TokenError("jeton MCP expiré")
+        raise TokenError("jeton MCP expiré", code="approval_expired")
     if iat > now + 60:
         raise TokenError("jeton MCP trop récent")
     if not isinstance(payload.get("jti"), str) or not payload["jti"]:

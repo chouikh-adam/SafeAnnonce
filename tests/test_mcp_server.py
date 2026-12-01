@@ -6,6 +6,7 @@ import pytest
 
 from mcp_server.client import MCPClient, MCPToolError, list_tool_names
 from mcp_server.config import get_settings
+from mcp_server.db import connect
 from mcp_server.security import (
     Approval,
     content_hash,
@@ -193,6 +194,40 @@ def test_approval_is_bound_to_user_content_and_single_use(mcp_settings):
         identity(mcp_settings, "user-2"),
     )
     assert "autre utilisateur" in other_user
+
+
+def test_failed_creation_does_not_consume_approval(mcp_settings):
+    token, reason, description = approved(mcp_settings)
+    with connect(mcp_settings) as connection:
+        reports_before = connection.execute("SELECT COUNT(*) FROM reports").fetchone()[0]
+        connection.execute(
+            """
+            CREATE TRIGGER fail_report_insert BEFORE INSERT ON reports
+            BEGIN
+                SELECT RAISE(ABORT, 'creation simulee en echec');
+            END;
+            """
+        )
+        connection.commit()
+    arguments = {
+        "listing_id": "listing_001",
+        "reason": reason,
+        "description": description,
+        "approval_token": token,
+    }
+    with pytest.raises(MCPToolError):
+        call(mcp_settings, "create_report", arguments, identity(mcp_settings))
+    with connect(mcp_settings) as connection:
+        connection.execute("DROP TRIGGER fail_report_insert")
+        connection.commit()
+        assert connection.execute("SELECT COUNT(*) FROM reports").fetchone()[0] == reports_before
+        assert connection.execute(
+            "SELECT used_at FROM approval_tokens WHERE token_id=?",
+            (verify_approval_token(token, mcp_settings).token_id,),
+        ).fetchone()[0] is None
+
+    result = call(mcp_settings, "create_report", arguments, identity(mcp_settings))
+    assert result["status"] == "created"
 
 
 def test_revoked_approval_cannot_create_report(mcp_settings):

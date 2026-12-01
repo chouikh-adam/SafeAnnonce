@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+import sqlite3
 import time
 from contextlib import closing
 from datetime import datetime, timezone
@@ -15,6 +16,17 @@ from .security import Approval, Identity, TokenError, verify_approval_token
 
 class ToolInputError(ValueError):
     pass
+
+
+class ToolRuntimeError(RuntimeError):
+    def __init__(self, message: str, code: str = "internal_error") -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def _is_busy(error: Exception) -> bool:
+    text = str(error).lower()
+    return "locked" in text or "busy" in text
 
 
 def _now_iso() -> str:
@@ -89,11 +101,11 @@ def _active_approval_row(connection, approval, identity, listing_id, digest):
         (approval.token_id, identity.user_id, listing_id, digest),
     ).fetchone()
     if row is None:
-        raise TokenError("approbation inconnue")
+        raise TokenError("approbation inconnue", code="approval_invalid")
     if row["used_at"] is not None:
-        raise TokenError("approbation déjà utilisée")
+        raise TokenError("approbation déjà utilisée", code="approval_already_used")
     if int(time.time()) >= row["expires_at"]:
-        raise TokenError("approbation expirée")
+        raise TokenError("approbation expirée", code="approval_expired")
     return row
 
 
@@ -244,7 +256,12 @@ def create_report(
             "status": "already_exists",
             "created_at": existing["created_at"],
         }
-    connection.execute("BEGIN IMMEDIATE")
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+    except sqlite3.OperationalError as exc:
+        if _is_busy(exc):
+            raise ToolRuntimeError("base de données occupée", code="database_busy") from exc
+        raise
     try:
         _active_approval_row(connection, approval, identity, listing_id, digest)
         created_at = _now_iso()
@@ -284,6 +301,11 @@ def create_report(
             (report_id, "created", identity.user_id, identity.role, created_at),
         )
         connection.commit()
+    except sqlite3.OperationalError as exc:
+        connection.rollback()
+        if _is_busy(exc):
+            raise ToolRuntimeError("base de données occupée", code="database_busy") from exc
+        raise
     except Exception:
         connection.rollback()
         raise

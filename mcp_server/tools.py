@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from contextlib import closing
 
 from mcp.server.fastmcp import Context, FastMCP
@@ -9,6 +10,7 @@ from mcp.server.fastmcp import Context, FastMCP
 from .config import MCPSettings, get_settings
 from .db import audit_call, connect, ensure_seeded, enforce_quota
 from .security import Identity, TokenError, verify_identity_token
+from .service import ToolRuntimeError
 from .service import create_report as create_report_service
 from .service import get_seller_history as get_seller_history_service
 from .service import get_similar_listings as get_similar_listings_service
@@ -35,7 +37,14 @@ def _execute(settings: MCPSettings, tool_name: str, ctx: Context, action) -> dic
     except Exception as exc:
         user_id = identity.user_id if identity is not None else "anonymous"
         role = identity.role if identity is not None else "none"
-        audit_call(settings, tool_name, user_id, role, type(exc).__name__)
+        code = getattr(exc, "code", None)
+        if isinstance(exc, sqlite3.OperationalError) and (
+            "locked" in str(exc).lower() or "busy" in str(exc).lower()
+        ):
+            code = "database_busy"
+        audit_call(settings, tool_name, user_id, role, code or type(exc).__name__)
+        if code:
+            raise ToolRuntimeError(f"[{code}] {exc}", code=code) from exc
         raise
 
 
