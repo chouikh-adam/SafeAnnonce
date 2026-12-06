@@ -20,7 +20,7 @@
 | pip (venv) | 26.3 |
 | Git | 2.55.0.windows.5 |
 | Docker / Compose | 29.8.0 / v5.5.1 (présents, non utilisés) |
-| Ollama | 0.40.16 (binaire `C:\Users\user\AppData\Local\Programs\Ollama\ollama.exe`) |
+| Ollama | 0.40.16 (binaire `%LOCALAPPDATA%\Programs\Ollama\ollama.exe`) |
 | Modèle VLM | `qwen2.5vl:3b`, identifiant `fb90415cde1e`, 3,2 Go, `model_format=gguf`, `model_family=qwen25vl`, `model_type=3.8B`, `file_type=Q4_K_M` |
 | Torch | 2.15.0+cpu (index `https://download.pytorch.org/whl/cpu`, **aucun CUDA**) |
 
@@ -50,13 +50,13 @@ Occupation mesurée : `.venv` 1,522 GiB ; cache Hugging Face 4,251 GiB (26 fichi
 Variables positionnées au niveau **utilisateur** (persistantes) et documentées dans `.env.example`, avec les mêmes valeurs dans `.env` (non versionné) :
 
 ```
-OLLAMA_MODELS=C:\Users\user\.cache\ollama\models
-HF_HOME=C:\Users\user\.cache\huggingface
-HUGGINGFACE_HUB_CACHE=C:\Users\user\.cache\huggingface\hub
-HF_ASSETS_CACHE=C:\Users\user\.cache\huggingface\assets
+OLLAMA_MODELS=%USERPROFILE%\.cache\ollama\models
+HF_HOME=%USERPROFILE%\.cache\huggingface
+HUGGINGFACE_HUB_CACHE=%USERPROFILE%\.cache\huggingface\hub
+HF_ASSETS_CACHE=%USERPROFILE%\.cache\huggingface\assets
 ```
 
-Dossiers créés et vérifiés. Le dossier `C:\Users\user\.ollama\models` contenait **0 fichier / 0 octet** avant le premier téléchargement : aucun modèle préexistant n'a été réutilisé ni supprimé. Les fichiers partiels générés par les tentatives infructueuses ont été **déplacés** (jamais supprimés) vers le cache configuré.
+Dossiers créés et vérifiés. Le dossier `%USERPROFILE%\.ollama\models` contenait **0 fichier / 0 octet** avant le premier téléchargement : aucun modèle préexistant n'a été réutilisé ni supprimé. Les fichiers partiels générés par les tentatives infructueuses ont été **déplacés** (jamais supprimés) vers le cache configuré.
 
 ## 5. Mesures
 
@@ -84,7 +84,7 @@ Dossiers créés et vérifiés. Le dossier `C:\Users\user\.ollama\models` conten
 
 1. `winget install Ollama.Ollama` a dépassé un délai de 10 min (installateur de 1,73 Gio). Contournement : téléchargement avec reprise via `curl -C -`, puis installation silencieuse ; le processus installateur est resté bloqué mais l'installation a bien abouti (binaire présent, version 0.40.16). L'installateur temporaire a ensuite été supprimé (hors dossier `.ollama\models`).
 2. Trois `ollama pull qwen2.5vl:3b` ont échoué sur le CDN Cloudflare R2 (EOF puis `no such host`). Contournement : récupération du manifest via `https://registry.ollama.ai/v2/library/qwen2.5vl/manifests/3b`, téléchargement du calque de 3 200 614 720 octets via `curl -C -`, vérification **SHA-256 de tous les calques**, puis assemblage manuel dans le cache Ollama. Le modèle est reconnu par `ollama list` et répond.
-3. Le serveur Ollama lancé par l'application tray n'avait pas hérité de `OLLAMA_MODELS` ; les premiers fichiers sont allés dans `C:\Users\user\.ollama\models`. Contournement : arrêt du tray/serveur, déplacement des fichiers, redémarrage de `ollama.exe serve` avec la variable explicite.
+3. Le serveur Ollama lancé par l'application tray n'avait pas hérité de `OLLAMA_MODELS` ; les premiers fichiers sont allés dans `%USERPROFILE%\.ollama\models`. Contournement : arrêt du tray/serveur, déplacement des fichiers, redémarrage de `ollama.exe serve` avec la variable explicite.
 4. `transformers` et `Pillow` sont présents bien que non demandés explicitement : dépendances transitives de `sentence-transformers` et `Streamlit`. Aucun backend VLM `transformers` n'a été installé ni utilisé.
 5. Tesseract, Docker, CLIP, MLflow et le bot Telegram n'ont pas été installés, conformément aux décisions validées.
 

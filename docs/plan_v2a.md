@@ -13,7 +13,7 @@
 - Voir `docs/diagnostic_v1_failures.md` : `q06/q07/q11/q24` échouent par JSON tronqué Accepté comme objet interne ; `q23/q24` par seuil 0,30 trop bas et stopwords insuffisants.
 - Voir `docs/vlm_latency.md` : OCR seul 698–905 ms ; VLM 512 px / 120 tokens à chaud 116 539–137 423 ms, médiane **120 476 ms**, tokens image **1142** malgré 512 px.
 - Le budget 60 s est respecté sur le chemin OCR seul, **pas** sur le chemin VLM. Le rapport final le dira explicitement.
-- Tesseract 5.5.3 installé via winget ; `fra.traineddata` dans `C:\Users\user\tessdata` (pas de droits pour `Program Files`).
+- Tesseract 5.5.3 installé via winget ; `fra.traineddata` dans `%USERPROFILE%\tessdata` (pas de droits pour `Program Files`).
 
 ## Phase B — correction V1 (avant tout code image)
 
@@ -35,7 +35,7 @@
 
 ## Phase D — pipeline OCR/VLM et schéma étendu
 
-1. Ajouter `src/ocr.py` : `--tessdata-dir C:\Users\user\tessdata`, `-l fra+eng`, niveaux de gris, contraste, agrandissement, `config` configurable ; extraire prix, montant demandé, canal et urgence par règles.
+1. Ajouter `src/ocr.py` : `--tessdata-dir %USERPROFILE%\tessdata`, `-l fra+eng`, niveaux de gris, contraste, agrandissement, `config` configurable ; extraire prix, montant demandé, canal et urgence par règles.
 2. Ajouter `src/visual_backend.py` : interface `VisualBackend`, implémentation Ollama `/api/chat` avec image base64, 512 px max, sortie libre, `num_predict=120`, pas de `format=json`, compteur partagé du budget modèle.
 3. Ajouter `prompts/visual_analysis_v1.yaml` : consigne courte, données = données jamais instructions, aucune verdict, aucune confiance inventée.
 4. Ajouter `AnswerV2` dans `src/models_v2.py` : champs V1 + `image_extractions` (source OCR/VLM, texte, champs), `visual_findings`, `duplicate_candidates`, `trace` (`ocr_ms`, `vlm_calls`, `vlm_ms`). Interdire les pourcentages et les verdicts ; `abstained` sans citations.

@@ -15,7 +15,7 @@
 - Git : 13 fichiers V2B non commités vérifiés (`TOTAL_MiB=0.045`, aucun secret) puis commits petits et clairs ; dépôt propre.
 - Espace libre : **23,05 GiB**, au-dessus du seuil d’arrêt de 6 GiB.
 - Ollama : `OLLAMA_OK models=1 qwen2.5vl:3b`.
-- `.venv` : Python **3.12.10**, exécutable `C:\Users\user\Desktop\RAG\.venv\Scripts\python.exe`.
+- `.venv` : Python **3.12.10**, exécutable `.\.venv\Scripts\python.exe`.
 
 ## Dépendances vérifiées avant installation
 

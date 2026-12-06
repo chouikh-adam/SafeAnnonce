@@ -29,7 +29,7 @@ Sorties : `eval/final_run/results_v3_demo.md`, `eval/final_run/results_multimoda
 
 ## Avant de lancer
 
-- Ollama doit servir `qwen2.5vl:3b` ; le cache modèle reste dans `C:\Users\user\.cache\ollama\models`.
+- Ollama doit servir `qwen2.5vl:3b` ; le cache modèle reste dans `%USERPROFILE%\.cache\ollama\models`.
 - Les ports `8010`, `8510` et `8766` doivent être libres ; vérifier avant le reset.
 - Qdrant local ne supporte pas deux processus simultanés : ne pas lancer l'API et un script d'évaluation ensemble.
 - Les clés API et les secrets MCP sont lus depuis `.env` ; ils ne sont jamais affichés ni écrits dans les rapports.

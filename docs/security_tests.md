@@ -1,6 +1,6 @@
 # Tests de sécurité par thème — SafeAnnonce V3
 
-> Date d'exécution : 2026-11-30. Commande : `powershell -NoProfile -File .\scripts\run_security_tests.ps1`. Les résultats ci-dessous proviennent du venv de travail `C:\Users\user\Desktop\RAG\.venv`, pas du venv propre resté incomplet faute d'espace disque.
+> Date d'exécution : 2026-11-30. Commande : `powershell -NoProfile -File .\scripts\run_security_tests.ps1`. Les résultats ci-dessous proviennent du venv de travail `.\.venv`, pas du venv propre resté incomplet faute d'espace disque.
 
 ## 1. Périmètre
 

@@ -2,6 +2,35 @@
 
 Assistant documentaire francophone pour repérer des **signaux de risque** dans des annonces marocaines fictives. La V3 ajoute un workflow LangGraph, un serveur MCP fictif de modération et une validation humaine obligatoire avant tout signalement. Elle ne juge pas une personne et ne produit aucun pourcentage de confiance inventé.
 
+## Présentation
+
+- Problème : les acheteurs et vendeurs marocains doivent trier des annonces et conversations où circulent des signaux d'arnaque.
+- Public : utilisateurs d'annonces fictives de voitures d'occasion, de téléphones ou d'électronique et de location immobilière.
+- Rôle : assistant documentaire qui repère et explique des signaux de risque à partir de texte et d'images.
+- Limite : il ne prononce pas de verdict sur une personne et n'affiche aucun score de confiance inventé.
+- Usage : il propose une réponse sourcée, une question de clarification ou un brouillon de signalement à valider humainement.
+
+## État d'avancement
+
+| Élément | État |
+|---|---|
+| Étapes 1 à 3 (RAG, multimodal et reranker, agentique et MCP) | Réalisées et intégrées dans la version `v5` |
+| Sécurité | Testée : 76 tests `pytest` et 52 tests de sécurité par thème |
+| Docker Compose | Fichiers écrits, exécution non validée |
+| Bot Telegram | Non réalisé |
+
+## Démarrage rapide
+
+- Installation : [`docs/INSTALL.md`](docs/INSTALL.md).
+- Lancement local de référence : `powershell -ExecutionPolicy Bypass -File .\scripts\run_phase4_local.ps1`.
+- Tests : `.\.venv\Scripts\python.exe -m pytest -q`.
+- Sécurité : `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_security_tests.ps1`.
+- Évaluation consolidée : `.\.venv\Scripts\python.exe scripts\evaluate_final.py`.
+- Résultats : [`eval/results_final.md`](eval/results_final.md).
+- Limites : [`docs/limites.md`](docs/limites.md) et [`docs/demo_script.md`](docs/demo_script.md).
+
+Développé avec l'aide d'OpenCode.
+
 ## Périmètre V2B
 
 - Entrées : texte, captures synthétiques, conversations fictives, photos d'objets.
@@ -33,7 +62,7 @@ Assistant documentaire francophone pour repérer des **signaux de risque** dans 
 - CLIP image `sentence-transformers/clip-ViT-B-32` et CLIP texte multilingue `sentence-transformers/clip-ViT-B-32-multilingual-v1`.
 - Reranker `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` téléchargé avec filtres stricts.
 - Qdrant local, PyMuPDF, Pillow, NumPy, PyYAML, Tesseract 5.5.3 et `mlflow-skinny==3.18.0`.
-- Données françaises Tesseract dans `C:\Users\user\tessdata` ; le programme ne peut pas écrire dans `C:\Program Files\Tesseract-OCR\tessdata`.
+- Données françaises Tesseract dans `%USERPROFILE%\tessdata` ; le programme ne peut pas écrire dans `C:\Program Files\Tesseract-OCR\tessdata`.
 
 ## Installation et exécution
 
@@ -51,12 +80,12 @@ copy .env.example .env
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-`requirements.txt` contient désormais `--extra-index-url https://download.pytorch.org/whl/cpu`, nécessaire car PyTorch `+cpu` n'est pas trouvé sur l'index PyPI par défaut. Une installation propre a réussi après libération d'espace : `PYTHON=3.12.10`, `TORCH=2.15.0+cpu`, `pip check` propre. L'environnement final fait passer **70 tests**.
+`requirements.txt` contient désormais `--extra-index-url https://download.pytorch.org/whl/cpu`, nécessaire car PyTorch `+cpu` n'est pas trouvé sur l'index PyPI par défaut. Une installation propre a réussi après libération d'espace : `PYTHON=3.12.10`, `TORCH=2.15.0+cpu`, `pip check` propre. L'environnement final fait passer **76 tests**.
 
 Lancer Ollama avec la variable utilisateur :
 
 ```powershell
-$env:OLLAMA_MODELS="C:\Users\user\.cache\ollama\models"
+$env:OLLAMA_MODELS="$env:USERPROFILE\.cache\ollama\models"
 ollama serve
 ```
 
@@ -119,7 +148,7 @@ Sortie `AnswerV2` : champs V1 plus `image_extractions`, `visual_findings`, `dupl
 .\.venv\Scripts\python.exe scripts/evaluate.py --questions eval/heldout_questions.yaml --out eval/results_v2b_heldout_ft.md --reranker ft
 ```
 
-- **70 tests passent** : V1, robustesse JSON, citations, auth, injection, multimodal, jeu reranker, reranker, sécurité MCP, workflow LangGraph et routes de brouillon.
+- **76 tests passent** : V1, robustesse JSON, citations, auth, injection, multimodal, jeu reranker, reranker, sécurité MCP, workflow LangGraph et routes de brouillon.
 - Suite de sécurité par thème : `powershell -File .\scripts\run_security_tests.ps1` ; résultats et limites dans `docs/security_tests.md`.
 - Ranking test 70 questions / 20 candidats : nDCG@5 `none` **0,598**, `base` **0,453**, `ft` **0,348** ; les deux rerankers régressent avec IC hors zéro.
 - Heldout réponses 20 questions : attentes `none` **95 %**, `base` **55 %**, `ft` **100 %** ; mots-clés **20 % / 5 % / 45 %**.

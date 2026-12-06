@@ -24,8 +24,8 @@ Options 4 + 1 retenues : **OCR prioritaire + VLM seulement si besoin**, image r�
 ## Installation OCR
 
 - `winget install --id tesseract-ocr.tesseract --exact` : Tesseract **5.5.3.20260724** installé.
-- `fra.traineddata` officiel ajouté, avec `eng` et `osd`, dans `C:\Users\user\tessdata` car l’écriture dans `C:\Program Files\Tesseract-OCR\tessdata` est refusée sans élévation.
-- Le code utilisera `--tessdata-dir C:\Users\user\tessdata` et `-l fra+eng`.
+- `fra.traineddata` officiel ajouté, avec `eng` et `osd`, dans `%USERPROFILE%\tessdata` car l’écriture dans `C:\Program Files\Tesseract-OCR\tessdata` est refusée sans élévation.
+- Le code utilisera `--tessdata-dir %USERPROFILE%\tessdata` et `-l fra+eng`.
 
 ## Campagne 2 — OCR seul, images 512 px
 

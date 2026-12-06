@@ -1,13 +1,13 @@
 # Diagnostic de l'environnement — SafeAnnonce
 
 > Date : 2026-11-17. Session **sans aucune installation** : aucun paquet, modèle ou conteneur n'a été téléchargé ou démarré.
-> Toutes les valeurs ci-dessous sont des **mesures ponctuelles** observées depuis `C:\Users\user\Desktop\RAG` ; elles ne constituent pas une garantie de performances.
+> Toutes les valeurs ci-dessous sont des **mesures ponctuelles** observées depuis `.` ; elles ne constituent pas une garantie de performances.
 
 ## 1. État réel du dépôt
 
 | Observation | Détail |
 |---|---|
-| Chemin | `C:\Users\user\Desktop\RAG` |
+| Chemin | `.` |
 | Contenu initial | **vide** (0 entrée) avant cette session |
 | Git | **non initialisé** (`fatal: not a git repository`) ; aucun `git log`, aucun `git status` exploitable |
 | Fichiers produits cette session | uniquement `AGENTS.md` et `docs/diagnostic_env.md` |

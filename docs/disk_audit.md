@@ -12,23 +12,23 @@ Les éléments du cache Hugging Face se chevauchent avec les lignes « par forma
 
 | # | Emplacement | Taille | Remarque |
 |---:|---|---:|---|
-| 1 | `C:\Users\user\.cache\huggingface\hub\models--sentence-transformers--clip-ViT-B-32-multilingual-v1` | 4,904 GiB | Modèle ajouté pour la V2B ; contient de nombreux formats redondants. |
-| 2 | `C:\Users\user\.cache\huggingface\hub\models--BAAI--bge-m3` | 4,251 GiB | Déjà utilisé en V1 ; deux révisions présentes, toutes deux référencées. |
-| 3 | `C:\Users\user\.cache\ollama\models` | 2,981 GiB | Modèle `qwen2.5vl:3b`, interdit de suppression. |
-| 4 | `C:\Users\user\AppData\Local\pip\cache\http-v2` | 2,613 GiB | Cache pip téléchargé ; suppression autorisée par l’utilisateur. |
-| 5 | `C:\Users\user\Desktop\RAG\.venv` | 1,532 GiB | Interdit de suppression. |
-| 6 | `C:\Users\user\.cache\huggingface\hub\models--sentence-transformers--clip-ViT-B-32` | 1,129 GiB | Modèle ajouté pour la V2B. |
-| 7 | `C:\Users\user\AppData\Local\Temp\DockerDesktopUpdates` | 0,399 GiB | Temp extérieur au dépôt ; non supprimé à ce stade. |
-| 8 | `C:\Users\user\AppData\Local\Temp\vscode-stable-user-x64` | 0,269 GiB | Temp extérieur au dépôt ; non supprimé à ce stade. |
-| 9 | `C:\Users\user\AppData\Local\Temp\1C5BD13E-0FA9-4EE3-AD9E-064A047F7C95` | 0,035 GiB | Temp extérieur au dépôt. |
-| 10 | `C:\Users\user\AppData\Local\Temp\opencode` | 0,018 GiB | Temp de session. |
-| 11 | `C:\Users\user\AppData\Local\Temp\Diagnostics` | 0,008 GiB | Temp système. |
-| 12 | `C:\Users\user\AppData\Local\Temp\DiagOutputDir` | 0,004 GiB | Temp système. |
-| 13 | `C:\Users\user\Desktop\RAG\data` | 0,003 GiB | Données du projet, interdites de suppression. |
-| 14 | `C:\Users\user\AppData\Local\Temp\node-compile-cache` | 0,003 GiB | Cache Node. |
-| 15 | `C:\Users\user\Desktop\RAG\logs` | ~0 GiB | Journaux du projet, interdits de suppression. |
+| 1 | `%USERPROFILE%\.cache\huggingface\hub\models--sentence-transformers--clip-ViT-B-32-multilingual-v1` | 4,904 GiB | Modèle ajouté pour la V2B ; contient de nombreux formats redondants. |
+| 2 | `%USERPROFILE%\.cache\huggingface\hub\models--BAAI--bge-m3` | 4,251 GiB | Déjà utilisé en V1 ; deux révisions présentes, toutes deux référencées. |
+| 3 | `%USERPROFILE%\.cache\ollama\models` | 2,981 GiB | Modèle `qwen2.5vl:3b`, interdit de suppression. |
+| 4 | `%LOCALAPPDATA%\pip\cache\http-v2` | 2,613 GiB | Cache pip téléchargé ; suppression autorisée par l’utilisateur. |
+| 5 | `.\.venv` | 1,532 GiB | Interdit de suppression. |
+| 6 | `%USERPROFILE%\.cache\huggingface\hub\models--sentence-transformers--clip-ViT-B-32` | 1,129 GiB | Modèle ajouté pour la V2B. |
+| 7 | `%TEMP%\DockerDesktopUpdates` | 0,399 GiB | Temp extérieur au dépôt ; non supprimé à ce stade. |
+| 8 | `%TEMP%\vscode-stable-user-x64` | 0,269 GiB | Temp extérieur au dépôt ; non supprimé à ce stade. |
+| 9 | `%TEMP%\1C5BD13E-0FA9-4EE3-AD9E-064A047F7C95` | 0,035 GiB | Temp extérieur au dépôt. |
+| 10 | `%TEMP%\opencode` | 0,018 GiB | Temp de session. |
+| 11 | `%TEMP%\Diagnostics` | 0,008 GiB | Temp système. |
+| 12 | `%TEMP%\DiagOutputDir` | 0,004 GiB | Temp système. |
+| 13 | `.\data` | 0,003 GiB | Données du projet, interdites de suppression. |
+| 14 | `%TEMP%\node-compile-cache` | 0,003 GiB | Cache Node. |
+| 15 | `.\logs` | ~0 GiB | Journaux du projet, interdits de suppression. |
 
-Autres mesures : `C:\Users\user\Desktop\RAG\corpus` ~0 GiB, `models\` absent, `docs\` ~0 GiB, `src\` ~0 GiB.
+Autres mesures : `.\corpus` ~0 GiB, `models\` absent, `docs\` ~0 GiB, `src\` ~0 GiB.
 
 ## Cache Hugging Face par dépôt
 

@@ -118,6 +118,6 @@ Client (Streamlit puis Telegram)
 
 ## 7. État initial (session de création)
 
-- Le dépôt `C:\Users\user\Desktop\RAG` était **vide** et **non initialisé Git** au moment de la création de ce fichier.
+- Le dépôt `.` était **vide** et **non initialisé Git** au moment de la création de ce fichier.
 - La session initiale n'a produit **aucun code applicatif** : uniquement `AGENTS.md` et `docs/diagnostic_env.md`, en attente de validation de l'utilisateur.
 - Le diagnostic matériel, l'évaluation du VLM, l'arborescence proposée et les dépendances figurent dans `docs/diagnostic_env.md`.

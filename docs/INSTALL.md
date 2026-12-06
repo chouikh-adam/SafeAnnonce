@@ -8,7 +8,7 @@
 |---|---|
 | `python --version` global | `Python 3.14.0` |
 | `py -3.12 --version` | `Python 3.12.10` |
-| Environnement propre utilisé | `C:\Users\user\AppData\Local\Temp\opencode\clean_venv` |
+| Environnement propre utilisé | `%TEMP%\opencode\clean_venv` |
 | Python du venv propre | `3.12.10` |
 | pip du venv propre | `25.0.1` |
 | Espace libre initial | `1 112 788 992` octets (environ 1,11 Go) |
@@ -23,7 +23,7 @@ Le `python` global pointe vers 3.14.0 : les commandes du projet doivent utiliser
 ### 2.1 Création du venv propre
 
 ```powershell
-& "C:\Users\user\AppData\Local\Programs\Python\Python312\python.exe" -m venv "C:\Users\user\AppData\Local\Temp\opencode\clean_venv"
+& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m venv "$env:TEMP\opencode\clean_venv"
 ```
 
 Résultat : venv créé, Python 3.12.10 et pip 25.0.1 confirmés.
@@ -31,7 +31,7 @@ Résultat : venv créé, Python 3.12.10 et pip 25.0.1 confirmés.
 ### 2.2 Installation depuis `requirements.txt`
 
 ```powershell
-& "C:\Users\user\AppData\Local\Temp\opencode\clean_venv\Scripts\python.exe" -m pip install -r "C:\Users\user\Desktop\RAG\requirements.txt"
+& "$env:TEMP\opencode\clean_venv\Scripts\python.exe" -m pip install -r ".\requirements.txt"
 ```
 
 Échec réel :
@@ -48,7 +48,7 @@ Cause observée : l'index PyPI par défaut expose `2.15.0` mais pas la variante 
 Première tentative avec le cache pip :
 
 ```powershell
-& "C:\Users\user\AppData\Local\Temp\opencode\clean_venv\Scripts\python.exe" -m pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.15.0+cpu"
+& "$env:TEMP\opencode\clean_venv\Scripts\python.exe" -m pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.15.0+cpu"
 ```
 
 Échec réel : la validation du hash d'une roue téléchargée a échoué. Le message détaillé n'a pas été conservé dans la sortie visible ; seul le type d'erreur est affirmé ici.
@@ -56,7 +56,7 @@ Première tentative avec le cache pip :
 Nouvelle tentative sans cache :
 
 ```powershell
-& "C:\Users\user\AppData\Local\Temp\opencode\clean_venv\Scripts\python.exe" -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu "torch==2.15.0+cpu"
+& "$env:TEMP\opencode\clean_venv\Scripts\python.exe" -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu "torch==2.15.0+cpu"
 ```
 
 Résultat : succès. Vérification :
@@ -71,7 +71,7 @@ Un avertissement NumPy mineur est émis par PyTorch parce que NumPy n'était pas
 ### 2.4 Installation depuis `requirements.lock.txt`
 
 ```powershell
-& "C:\Users\user\AppData\Local\Temp\opencode\clean_venv\Scripts\python.exe" -m pip install -r "C:\Users\user\Desktop\RAG\requirements.lock.txt"
+& "$env:TEMP\opencode\clean_venv\Scripts\python.exe" -m pip install -r ".\requirements.lock.txt"
 ```
 
 Échec réel pendant les téléchargements :
@@ -88,13 +88,13 @@ Les étapes suivantes n'ont donc **pas** pu être validées depuis l'environneme
 
 `requirements.txt` contient désormais `--extra-index-url https://download.pytorch.org/whl/cpu`, ce qui permet à `pip install -r requirements.txt` de trouver `torch==2.15.0+cpu` sans commande séparée.
 
-Environnement de test réel : `C:\Users\user\AppData\Local\Temp\rag_clean_venv_v4`, Python 3.12.10, libre avant installation 8,150 Gio.
+Environnement de test réel : `%TEMP%\rag_clean_venv_v4`, Python 3.12.10, libre avant installation 8,150 Gio.
 
 ```powershell
-& "C:\Users\user\AppData\Local\Programs\Python\Python312\python.exe" -m venv "C:\Users\user\AppData\Local\Temp\rag_clean_venv_v4"
-& "C:\Users\user\AppData\Local\Temp\rag_clean_venv_v4\Scripts\python.exe" -m pip install --no-cache-dir --progress-bar off -r "C:\Users\user\Desktop\RAG\requirements.txt"
-& "C:\Users\user\AppData\Local\Temp\rag_clean_venv_v4\Scripts\python.exe" -m pip check
-& "C:\Users\user\AppData\Local\Temp\rag_clean_venv_v4\Scripts\python.exe" -m pytest -q
+& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m venv "$env:TEMP\rag_clean_venv_v4"
+& "$env:TEMP\rag_clean_venv_v4\Scripts\python.exe" -m pip install --no-cache-dir --progress-bar off -r ".\requirements.txt"
+& "$env:TEMP\rag_clean_venv_v4\Scripts\python.exe" -m pip check
+& "$env:TEMP\rag_clean_venv_v4\Scripts\python.exe" -m pytest -q
 ```
 
 Résultats observés :
@@ -132,5 +132,5 @@ powershell -File .\scripts\run_security_tests.ps1
 
 - Les scripts `scripts/build_corpus.py`, `scripts/ingest.py`, `tools/generate_images.py` et `scripts/download_reranker.py` n'ont pas été rejoués dans le venv propre : les données et modèles déjà générés ont été conservés et vérifiés séparément.
 - `scripts/run_security_tests.ps1` n'a pas été rejoué dans le venv propre, mais ses 46 tests sont inclus dans les 63 tests pytest qui y ont réussi.
-- Le venv de travail existant `C:\Users\user\Desktop\RAG\.venv` reste l'environnement de référence pour les mesures déjà rapportées ; il ne doit pas être confondu avec le venv propre utilisé pour cette validation.
+- Le venv de travail existant `.\.venv` reste l'environnement de référence pour les mesures déjà rapportées ; il ne doit pas être confondu avec le venv propre utilisé pour cette validation.
 - Aucune mesure ci-dessus n'est une garantie : elle décrit uniquement cette machine, ce jour, avec les caches et modèles présents.

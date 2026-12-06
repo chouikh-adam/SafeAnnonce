@@ -6,7 +6,7 @@
 - Meilleure exactitude par paires en validation : **84.0%**.
 - Durée : 2891 s ; limite 60 min non atteinte.
 - Suivi : `mlflow` (backend fichier local activé explicitement, run `reranker_ft_v1`).
-- Poids : `C:\Users\user\Desktop\RAG\models\reranker_ft_v1` (hors Git).
+- Poids : `.\models\reranker_ft_v1` (hors Git).
 
 ## Historique
 
