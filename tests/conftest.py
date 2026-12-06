@@ -8,6 +8,8 @@ import pytest
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams
 
+os.environ.setdefault("API_KEY_USER", "test-api-key-user")
+os.environ.setdefault("API_KEY_MODERATOR", "test-api-key-moderator")
 os.environ.setdefault("MCP_IDENTITY_SECRET", "test-identity-secret")
 os.environ.setdefault("MCP_APPROVAL_SECRET", "test-approval-secret")
 

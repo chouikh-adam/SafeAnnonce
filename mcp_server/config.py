@@ -20,6 +20,12 @@ def _path(name: str, default: str) -> Path:
 def _int(name: str, default: int) -> int:
     return int(os.getenv(name, str(default)))
 
+def _required(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    if not value:
+        raise RuntimeError(f"Variable d'environnement obligatoire manquante : {name}")
+    return value
+
 
 @dataclass(frozen=True)
 class MCPSettings:
@@ -41,8 +47,8 @@ def get_settings() -> MCPSettings:
     return MCPSettings(
         db_path=_path("MCP_DB_PATH", "./data/sqlite/mcp_moderation.db"),
         audit_path=_path("MCP_AUDIT_PATH", "./logs/mcp_calls.jsonl"),
-        identity_secret=os.getenv("MCP_IDENTITY_SECRET", ""),
-        approval_secret=os.getenv("MCP_APPROVAL_SECRET", ""),
+        identity_secret=_required("MCP_IDENTITY_SECRET"),
+        approval_secret=_required("MCP_APPROVAL_SECRET"),
         identity_ttl_s=_int("MCP_IDENTITY_TTL_S", 300),
         approval_ttl_s=_int("MCP_APPROVAL_TTL_S", 600),
         tool_quota=_int("MCP_TOOL_QUOTA", 100),

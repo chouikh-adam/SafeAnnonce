@@ -9,6 +9,7 @@ $themes = [ordered]@{
     auth_access = @(
         "tests/test_auth.py",
         "tests/test_access.py",
+        "tests/test_secrets_hygiene.py",
         "tests/test_injection.py::test_role_cannot_be_changed_in_request_body",
         "tests/test_v3_api.py::test_draft_is_private_to_its_owner",
         "tests/test_mcp_server.py::test_mcp_tool_schemas_hide_identity",

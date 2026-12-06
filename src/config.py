@@ -28,6 +28,12 @@ def _float(name: str, default: float) -> float:
 def _bool(name: str, default: bool) -> bool:
     return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
 
+def _required(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    if not value:
+        raise RuntimeError(f"Variable d'environnement obligatoire manquante : {name}")
+    return value
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -100,8 +106,8 @@ def get_settings() -> Settings:
         prompt_dir=ROOT / "prompts",
         log_path=_path("LOG_PATH", "./logs/runs.jsonl"),
         index_meta_path=_path("INDEX_META_PATH", "./data/index_meta.json"),
-        api_key_user=os.getenv("API_KEY_USER", "***REMOVED***"),
-        api_key_moderator=os.getenv("API_KEY_MODERATOR", "***REMOVED***"),
+        api_key_user=_required("API_KEY_USER"),
+        api_key_moderator=_required("API_KEY_MODERATOR"),
         max_question_chars=_int("MAX_QUESTION_CHARS", 600),
         max_model_calls=_int("MAX_MODEL_CALLS", 6),
         request_timeout_s=_int("REQUEST_TIMEOUT_S", 60),
@@ -130,8 +136,8 @@ def get_settings() -> Settings:
         reranker_max_length=_int("RERANKER_MAX_LENGTH", 256),
         reranker_batch_size=_int("RERANKER_BATCH_SIZE", 16),
         use_image_rrf=_bool("USE_IMAGE_RRF", True),
-        mcp_identity_secret=os.getenv("MCP_IDENTITY_SECRET", ""),
-        mcp_approval_secret=os.getenv("MCP_APPROVAL_SECRET", ""),
+        mcp_identity_secret=_required("MCP_IDENTITY_SECRET"),
+        mcp_approval_secret=_required("MCP_APPROVAL_SECRET"),
         drafts_db_path=_path("V3_DRAFTS_DB_PATH", "./data/sqlite/safeannonce_v3.db"),
         checkpoint_db_path=_path("V3_CHECKPOINT_DB_PATH", "./data/sqlite/safeannonce_checkpoints.db"),
         max_mcp_calls=_int("MAX_MCP_CALLS", 3),
