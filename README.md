@@ -1,4 +1,4 @@
-# SafeAnnonce — V3 agentique et MCP de modération
+# SafeAnnonce — v5
 
 Assistant documentaire francophone pour repérer des **signaux de risque** dans des annonces marocaines fictives. La V3 ajoute un workflow LangGraph, un serveur MCP fictif de modération et une validation humaine obligatoire avant tout signalement. Elle ne juge pas une personne et ne produit aucun pourcentage de confiance inventé.
 
@@ -57,7 +57,7 @@ Développé avec l'aide d'OpenCode.
 - Python 3.12.10 testé ; le `python` global de cette machine est 3.14.0 et ne doit pas être utilisé pour le projet.
 - Espace disque suffisant : une installation propre a échoué avec environ 1,11 Gio libres, puis réussi après nettoyage avec environ 8,15 Gio libres ; détails dans `docs/INSTALL.md`.
 - 16 Go de RAM conseillés.
-- Ollama avec `qwen2.5vl:3b` (`fb90415cde1e`), modèle assemblé manuellement car `ollama pull` échoue sur R2.
+- Ollama avec `qwen2.5vl:3b` (`fb90415cde1e`), utilisé à la fois comme modèle de texte pour le RAG et comme VLM pour l'analyse d'images ; modèle assemblé manuellement car `ollama pull` échoue sur R2.
 - BGE-M3 (`BAAI/bge-m3`) chargé localement via `sentence-transformers`.
 - CLIP image `sentence-transformers/clip-ViT-B-32` et CLIP texte multilingue `sentence-transformers/clip-ViT-B-32-multilingual-v1`.
 - Reranker `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` téléchargé avec filtres stricts.
@@ -92,9 +92,10 @@ ollama serve
 API V3 et client Streamlit :
 
 ```powershell
+$env:API_URL="http://127.0.0.1:8010"
 .\.venv\Scripts\python.exe scripts\seed_mcp_db.py
-.\.venv\Scripts\python.exe -m uvicorn src.api:app --host 127.0.0.1 --port 8000
-.\.venv\Scripts\python.exe -m streamlit run app\streamlit_app.py
+.\.venv\Scripts\python.exe -m uvicorn src.api:app --host 127.0.0.1 --port 8010
+.\.venv\Scripts\python.exe -m streamlit run app\streamlit_app.py --server.address 127.0.0.1 --server.port 8510
 ```
 
 Démonstration complète :
@@ -167,8 +168,8 @@ Une seule commande rejoue V1, held-out, V2A, V2B et V3, puis écrit `eval/result
 - **Vrai modèle Ollama `qwen2.5vl:3b`** : V1 rappel@5 **100 %** et citations valides **100 %** ; held-out attentes **95 %**, mots-clés **25 %** ; V2A statuts **100 %** avec `FakeVisualBackend` ; V3 **16/16** observations conformes et multimodal Phase 4 **9/9**.
 - **Vrai VLM Ollama** : 5 images historiques dans `eval/final_run/vlm_latency_real.md` ; 110 142 ms, 98 036 ms et 97 649 ms de VLM, avec un outlier à 1 025 561 ms au total. En Phase 4, `photo_compteur` via `POST /ask` prend **131 485 ms** au total (`source=vlm`). Le budget 60 s n'est pas respecté.
 - **Déterministe BGE-M3 + CrossEncoder** : classement identique à la référence, nDCG@5 `none` **0,598**, `base` **0,453**, `ft` **0,348** ; `none` reste le mode par défaut, sans gain attribué au fine-tuning.
-- **Déterministe pHash + CLIP** : similarité identique à la référence ; précision pHash **28 %**, CLIP **55 %**, combiné **50 %** sur 43 images synthétiques.
-- **Factice** : la suite pytest reste à 63 tests réussis ; le V2A standard utilise `FakeVisualBackend` et ne prouve pas la qualité du vrai VLM.
+- **Déterministe pHash + CLIP** : similarité identique à la référence ; précision pHash **28 %**, CLIP **55 %**, combiné **50 %** sur les **6 paires annotées** parmi 43 images synthétiques.
+- **Factice** : la suite pytest reste à 76 tests réussis ; le V2A standard utilise `FakeVisualBackend` et ne prouve pas la qualité du vrai VLM.
 - Espace libre contrôlé à chaque étape avec arrêt sous **2,5 Gio** en Phase 4 ; aucun seuil de récupération, prompt ou jeu d'évaluation n'a été modifié. Détails et origine de chaque chiffre dans `eval/results_final.md`, `eval/final_run/results_multimodal_demo.md`, `docs/limites.md` et `docs/demo_script.md`.
 
 ## Limites connues
