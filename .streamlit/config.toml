@@ -1,0 +1,33 @@
+[theme]
+base = "light"
+primaryColor = "#0f766e"
+backgroundColor = "#f8faf9"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#14201e"
+borderColor = "#dbe5e1"
+baseRadius = "large"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#0f766e"
+backgroundColor = "#f8faf9"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#14201e"
+borderColor = "#dbe5e1"
+baseRadius = "large"
+showWidgetBorder = true
+
+[theme.dark]
+primaryColor = "#5eead4"
+backgroundColor = "#0f1716"
+secondaryBackgroundColor = "#172220"
+textColor = "#e7f0ed"
+borderColor = "#2b3a36"
+baseRadius = "large"
+showWidgetBorder = true
+
+[server]
+maxUploadSize = 5
+
+[browser]
+gatherUsageStats = false
