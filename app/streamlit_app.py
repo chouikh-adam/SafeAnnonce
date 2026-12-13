@@ -397,10 +397,33 @@ def render_draft(message: dict[str, Any]) -> None:
                         )
 
 
+def _technical_value(value: Any) -> str:
+    return "non disponible" if value is None else str(value)
+
+
+def render_technical_details(message: dict[str, Any]) -> None:
+    result = message.get("result") or {}
+    trace = result.get("trace")
+    if not isinstance(trace, dict):
+        trace = {}
+    status = result.get("status")
+    auto_ms = trace.get("auto_ms")
+    waiting_ms = trace.get("waiting_ms")
+    duration = f"{auto_ms} ms" if auto_ms is not None else "non disponible"
+    waiting = f"{waiting_ms} ms" if waiting_ms is not None else "non disponible"
+    with st.expander("Détails techniques", expanded=True):
+        st.write(f"**Statut** : {_technical_value(status)}")
+        st.write(f"**Durée automatique** : {duration}")
+        st.write(f"**Attente humaine** : {waiting}")
+        st.write(f"**Appels MCP** : {_technical_value(trace.get('mcp_calls'))}")
+        st.write(f"**Appels modèle** : {_technical_value(trace.get('model_calls'))}")
+
+
 def render_assistant_message(message: dict[str, Any]) -> None:
     error = message.get("error")
     if error:
         st.error(error)
+        render_technical_details(message)
         return
     result = message.get("result") or {}
     status = str(result.get("status", "answered"))
@@ -442,9 +465,7 @@ def render_assistant_message(message: dict[str, Any]) -> None:
         st.warning(draft_error)
     render_draft(message)
 
-    trace = result.get("trace") or {}
-    with st.expander("Détails techniques"):
-        st.json({"statut": status, **trace})
+    render_technical_details(message)
 
 
 with st.sidebar:
