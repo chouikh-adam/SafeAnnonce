@@ -1,4 +1,5 @@
 import io
+import os
 import random
 import subprocess
 from pathlib import Path
@@ -8,8 +9,8 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "images"
-TESSERACT = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
-TESSDATA = Path(r"C:\Users\user\tessdata")
+TESSERACT = Path(os.getenv("TESSERACT_PATH", r"C:\Program Files\Tesseract-OCR\tesseract.exe"))
+TESSDATA = Path(os.getenv("TESSDATA_DIR", r"C:\Program Files\Tesseract-OCR\tessdata"))
 SIZE = (512, 384)
 SEED = 20261120
 

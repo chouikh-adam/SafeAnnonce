@@ -122,7 +122,7 @@ def get_settings() -> Settings:
         clip_image_model=os.getenv("CLIP_IMAGE_MODEL", "sentence-transformers/clip-ViT-B-32"),
         clip_text_model=os.getenv("CLIP_TEXT_MODEL", "sentence-transformers/clip-ViT-B-32-multilingual-v1"),
         tesseract_path=_path("TESSERACT_PATH", r"C:\Program Files\Tesseract-OCR\tesseract.exe"),
-        tessdata_dir=_path("TESSDATA_DIR", r"C:\Users\user\tessdata"),
+        tessdata_dir=_path("TESSDATA_DIR", r"C:\Program Files\Tesseract-OCR\tessdata"),
         visual_max_side=_int("VISUAL_MAX_SIDE", 512),
         visual_num_predict=_int("VISUAL_NUM_PREDICT", 120),
         visual_request_timeout_s=_int("VISUAL_REQUEST_TIMEOUT_S", 150),
