@@ -64,17 +64,8 @@ CUSTOM_CSS = """
     background: linear-gradient(135deg, rgba(15,118,110,.13), rgba(15,118,110,.03));
     border: 1px solid rgba(15,118,110,.18); margin-bottom: .9rem;
   }
-  .sa-kicker {
-    font-size: .72rem; font-weight: 700; letter-spacing: .14em;
-    color: var(--primary-color, #0f766e); text-transform: uppercase; margin-bottom: .25rem;
-  }
   .sa-hero h1 { font-size: clamp(1.9rem, 4vw, 2.8rem); margin: 0; line-height: 1.05; }
   .sa-hero p { margin: .5rem 0 0; opacity: .82; max-width: 72ch; }
-  .sa-banner {
-    padding: .72rem .9rem; border-radius: .7rem;
-    background: rgba(180,83,9,.10); border-left: 4px solid #b45309;
-    font-size: .9rem; margin-bottom: 1.1rem;
-  }
   .sa-badge {
     display: inline-block; padding: .12rem .52rem; border-radius: 999px;
     background: rgba(15,118,110,.13); color: var(--primary-color, #0f766e);
@@ -100,17 +91,11 @@ st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 st.markdown(
     """
     <div class="sa-hero">
-      <div class="sa-kicker">Aide documentaire</div>
       <h1>SafeAnnonce</h1>
       <p>Repérez les signaux de risque dans une annonce ou une conversation,
       avec des sources vérifiables et sans verdict sur une personne.</p>
     </div>
     """,
-    unsafe_allow_html=True,
-)
-st.markdown(
-    '<div class="sa-banner">Aide documentaire : aucun verdict sur une personne. '
-    "Aucun signalement réel n'est envoyé.</div>",
     unsafe_allow_html=True,
 )
 
