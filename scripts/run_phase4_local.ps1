@@ -19,7 +19,7 @@ $env:API_URL = "http://127.0.0.1:8010"
 & $py (Join-Path $root "scripts\seed_mcp_db.py") --force
 
 $mcp = Start-Process -FilePath $py -ArgumentList @("-m", "mcp_server") -WorkingDirectory $root -WindowStyle Hidden -PassThru
-$api = Start-Process -FilePath $py -ArgumentList @("-m", "uvicorn", "src.api:app", "--host", "127.0.0.1", "--port", "8010") -WorkingDirectory $root -WindowStyle Hidden -PassThru
+$api = Start-Process -FilePath $py -ArgumentList @("-m", "uvicorn", "src.api:app", "--host", "127.0.0.1", "--port", "8010") -WorkingDirectory $root -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $root "logs\api_stdout.log") -RedirectStandardError (Join-Path $root "logs\api_stderr.log")
 $ui = Start-Process -FilePath $py -ArgumentList @("-m", "streamlit", "run", "app\streamlit_app.py", "--server.address", "127.0.0.1", "--server.port", "8510", "--server.headless", "true") -WorkingDirectory $root -WindowStyle Hidden -PassThru
 
 $ready = $false

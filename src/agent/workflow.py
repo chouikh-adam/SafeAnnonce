@@ -22,6 +22,13 @@ FORBIDDEN = re.compile(
     r"\b\d{1,3}\s*%|c['’]est une arnaque|est un escroc|fraude avérée|sans aucun doute",
     re.I,
 )
+PERSON_VERDICT_RE = re.compile(
+    r"\b(vendeur|vendeuse|acheteur|acheteuse|propriétaire|personne|interlocuteur|annonceur|il|elle)\s+"
+    r"(est|semble|paraît|parait)\s+(\w+\s+)?"
+    r"(suspecte?|malhonnête|frauduleu(?:x|se)|coupable|(?:un\s+|une\s+)?(?:arnaqueu(?:r|se)|escroc|fraudeu(?:r|se)))",
+    re.I,
+)
+NEUTRAL_DRAFT_SUMMARY = "Des signaux de risque documentés ont été relevés ; ils sont listés ci-dessous et restent à vérifier."
 LISTING_RE = re.compile(r"listing_\d{3}", re.I)
 SELLER_RE = re.compile(r"seller_\d{3}", re.I)
 REPORT_RE = re.compile(r"signalement|signaler|rapport", re.I)
@@ -315,11 +322,14 @@ def compose_response(state: AgentState, deps: WorkflowDeps) -> AgentState:
         f"- {citation.get('document_id')} page {citation.get('page')} {citation.get('element_id')}"
         for citation in state["citations"]
     )
+    summary = str(state["answer"].get("answer", ""))
+    if PERSON_VERDICT_RE.search(summary):
+        summary = NEUTRAL_DRAFT_SUMMARY
     reason = "signaux documentaires à vérifier"
     description = (
         "Brouillon préparé à partir de signaux observés, sans verdict sur une personne.\n"
         f"Question : {state.get('question', '')}\n"
-        f"Réponse sourcée : {state['answer'].get('answer', '')}\n"
+        f"Réponse sourcée : {summary}\n"
         f"Signaux : {signals_text}\n"
         f"Sources : {sources_text}\n"
         "Les éléments ci-dessus doivent être revus par une personne avant tout signalement officiel."
@@ -351,10 +361,25 @@ def verify_response(state: AgentState, deps: WorkflowDeps) -> AgentState:
         return _abort(state, "Sortie filtrée : formulation non conforme.")
     if state["status"] == "abstained" and state.get("citations"):
         state["citations"] = []
+    if state["status"] == "report_proposed":
+        state["wait_started_at"] = time.perf_counter()
     return state
 
 
+def _close_wait(state: AgentState) -> None:
+    """Retire du budget automatique le temps passé à attendre l'humain.
+
+    Le graphe ré-exécute approval_gate depuis son début à la reprise : l'attente doit
+    donc être comptabilisée AVANT la garde, à partir d'un horodatage déjà persisté.
+    """
+    started = state.get("wait_started_at")
+    if started is not None:
+        state["waiting_ms"] = float(state.get("waiting_ms") or 0.0) + (time.perf_counter() - started) * 1000
+        state["wait_started_at"] = None
+
+
 def approval_gate(state: AgentState, deps: WorkflowDeps) -> AgentState:
+    _close_wait(state)
     if _guard(state, deps):
         return state
     if not state.get("draft_id"):
@@ -395,6 +420,8 @@ def resume_decision(state: AgentState, deps: WorkflowDeps) -> AgentState:
     if state["decision"] not in {"approve", "edit"}:
         state["status"] = "report_rejected"
         state["proposed_action"] = None
+    elif state["decision"] == "edit":
+        state["wait_started_at"] = time.perf_counter()
     return state
 
 
@@ -499,6 +526,8 @@ def _after_verification(state: AgentState) -> str:
 
 
 def _after_resume(state: AgentState) -> str:
+    if state.get("status") in GUARD_TERMINAL:
+        return "finalize"
     if state.get("status") in TERMINAL and state.get("decision") != "edit":
         return "finalize"
     decision = state.get("decision")

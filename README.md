@@ -1,4 +1,4 @@
-# SafeAnnonce — v5
+# SafeAnnonce — v6.1
 
 Assistant documentaire francophone pour repérer des **signaux de risque** dans des annonces marocaines fictives. La V3 ajoute un workflow LangGraph, un serveur MCP fictif de modération et une validation humaine obligatoire avant tout signalement. Elle ne juge pas une personne et ne produit aucun pourcentage de confiance inventé.
 
@@ -14,14 +14,15 @@ Assistant documentaire francophone pour repérer des **signaux de risque** dans 
 
 | Élément | État |
 |---|---|
-| Étapes 1 à 3 (RAG, multimodal et reranker, agentique et MCP) | Réalisées et intégrées dans la version `v5` |
-| Sécurité | Testée : 76 tests `pytest` et 52 tests de sécurité par thème |
+| Étapes 1 à 3 (RAG, multimodal et reranker, agentique et MCP) | Réalisées et intégrées |
+| Sécurité | Testée : 81 tests `pytest` et 52 tests de sécurité par thème |
 | Docker Compose | Fichiers écrits, exécution non validée |
 | Bot Telegram | Non réalisé |
 
 ## Démarrage rapide
 
 - Installation : [`docs/INSTALL.md`](docs/INSTALL.md).
+- Le plus simple sous Windows : double-clic sur `LANCER_SAFEANNONCE.cmd` (tests, puis lancement ; réinitialise la base de démonstration).
 - Lancement local de référence : `powershell -ExecutionPolicy Bypass -File .\scripts\run_phase4_local.ps1`.
 - Tests : `.\.venv\Scripts\python.exe -m pytest -q`.
 - Sécurité : `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_security_tests.ps1`.
@@ -80,7 +81,7 @@ copy .env.example .env
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-`requirements.txt` contient désormais `--extra-index-url https://download.pytorch.org/whl/cpu`, nécessaire car PyTorch `+cpu` n'est pas trouvé sur l'index PyPI par défaut. Une installation propre a réussi après libération d'espace : `PYTHON=3.12.10`, `TORCH=2.15.0+cpu`, `pip check` propre. L'environnement final fait passer **76 tests**.
+`requirements.txt` contient désormais `--extra-index-url https://download.pytorch.org/whl/cpu`, nécessaire car PyTorch `+cpu` n'est pas trouvé sur l'index PyPI par défaut. Une installation propre a réussi après libération d'espace : `PYTHON=3.12.10`, `TORCH=2.15.0+cpu`, `pip check` propre. L'environnement final fait passer **81 tests**.
 
 Lancer Ollama avec la variable utilisateur :
 
@@ -149,7 +150,7 @@ Sortie `AnswerV2` : champs V1 plus `image_extractions`, `visual_findings`, `dupl
 .\.venv\Scripts\python.exe scripts/evaluate.py --questions eval/heldout_questions.yaml --out eval/results_v2b_heldout_ft.md --reranker ft
 ```
 
-- **76 tests passent** : V1, robustesse JSON, citations, auth, injection, multimodal, jeu reranker, reranker, sécurité MCP, workflow LangGraph et routes de brouillon.
+- **81 tests passent** : V1, robustesse JSON, citations, auth, injection, multimodal, jeu reranker, reranker, sécurité MCP, workflow LangGraph et routes de brouillon.
 - Suite de sécurité par thème : `powershell -File .\scripts\run_security_tests.ps1` ; résultats et limites dans `docs/security_tests.md`.
 - Ranking test 70 questions / 20 candidats : nDCG@5 `none` **0,598**, `base` **0,453**, `ft` **0,348** ; les deux rerankers régressent avec IC hors zéro.
 - Heldout réponses 20 questions : attentes `none` **95 %**, `base` **55 %**, `ft` **100 %** ; mots-clés **20 % / 5 % / 45 %**.
@@ -169,7 +170,7 @@ Une seule commande rejoue V1, held-out, V2A, V2B et V3, puis écrit `eval/result
 - **Vrai VLM Ollama** : 5 images historiques dans `eval/final_run/vlm_latency_real.md` ; 110 142 ms, 98 036 ms et 97 649 ms de VLM, avec un outlier à 1 025 561 ms au total. En Phase 4, `photo_compteur` via `POST /ask` prend **131 485 ms** au total (`source=vlm`). Le budget 60 s n'est pas respecté.
 - **Déterministe BGE-M3 + CrossEncoder** : classement identique à la référence, nDCG@5 `none` **0,598**, `base` **0,453**, `ft` **0,348** ; `none` reste le mode par défaut, sans gain attribué au fine-tuning.
 - **Déterministe pHash + CLIP** : similarité identique à la référence ; précision pHash **28 %**, CLIP **55 %**, combiné **50 %** sur les **6 paires annotées** parmi 43 images synthétiques.
-- **Factice** : la suite pytest reste à 76 tests réussis ; le V2A standard utilise `FakeVisualBackend` et ne prouve pas la qualité du vrai VLM.
+- **Factice** : la suite pytest passe à 81 tests réussis ; le V2A standard utilise `FakeVisualBackend` et ne prouve pas la qualité du vrai VLM.
 - Espace libre contrôlé à chaque étape avec arrêt sous **2,5 Gio** en Phase 4 ; aucun seuil de récupération, prompt ou jeu d'évaluation n'a été modifié. Détails et origine de chaque chiffre dans `eval/results_final.md`, `eval/final_run/results_multimodal_demo.md`, `docs/limites.md` et `docs/demo_script.md`.
 
 ## Limites connues
@@ -183,6 +184,7 @@ Une seule commande rejoue V1, held-out, V2A, V2B et V3, puis écrit `eval/result
 - Les exécutions Ollama ne sont pas parfaitement déterministes ; les écarts observés entre passes doivent être traités comme bruit.
 - Qdrant local ne gère pas la concurrence multi-processus : API et scripts d'évaluation ne doivent pas tourner simultanément.
 - Docker Compose est écrit mais non validé en exécution : le build a saturé le disque et l'image embarque PyTorch. Le lancement de référence est `scripts/run_phase4_local.ps1`.
+- Fausses alertes « annonce copiée » : une image nouvelle peut être rapprochée à tort d'une image floue du jeu (pHash) ; cas observé et décrit dans `docs/limites.md`, ligne 24.
 - Aucune mesure ci-dessus n'est une garantie : elle décrit uniquement ces jeux sur cette machine.
 
 ## Vérification et limites V3

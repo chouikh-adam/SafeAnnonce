@@ -160,7 +160,7 @@ def api_call(
     except requests.Timeout:
         return None, "Délai dépassé : l'analyse peut prendre environ 2 minutes avec une image."
     except requests.ConnectionError:
-        return None, "API arrêtée ou inaccessible. Lancez scripts/run_phase4_local.ps1."
+        return None, f"API inaccessible à l'adresse {API_URL}. Si l'API tourne sur un autre port, relancez l'interface avec scripts/restart_ui.ps1 ; sinon lancez scripts/run_phase4_local.ps1."
     except requests.RequestException as exc:
         return None, f"Erreur réseau : {type(exc).__name__}."
     if response.status_code != 200:
@@ -382,33 +382,10 @@ def render_draft(message: dict[str, Any]) -> None:
                         )
 
 
-def _technical_value(value: Any) -> str:
-    return "non disponible" if value is None else str(value)
-
-
-def render_technical_details(message: dict[str, Any]) -> None:
-    result = message.get("result") or {}
-    trace = result.get("trace")
-    if not isinstance(trace, dict):
-        trace = {}
-    status = result.get("status")
-    auto_ms = trace.get("auto_ms")
-    waiting_ms = trace.get("waiting_ms")
-    duration = f"{auto_ms} ms" if auto_ms is not None else "non disponible"
-    waiting = f"{waiting_ms} ms" if waiting_ms is not None else "non disponible"
-    with st.expander("Détails techniques", expanded=True):
-        st.write(f"**Statut** : {_technical_value(status)}")
-        st.write(f"**Durée automatique** : {duration}")
-        st.write(f"**Attente humaine** : {waiting}")
-        st.write(f"**Appels MCP** : {_technical_value(trace.get('mcp_calls'))}")
-        st.write(f"**Appels modèle** : {_technical_value(trace.get('model_calls'))}")
-
-
 def render_assistant_message(message: dict[str, Any]) -> None:
     error = message.get("error")
     if error:
         st.error(error)
-        render_technical_details(message)
         return
     result = message.get("result") or {}
     status = str(result.get("status", "answered"))
@@ -450,7 +427,6 @@ def render_assistant_message(message: dict[str, Any]) -> None:
         st.warning(draft_error)
     render_draft(message)
 
-    render_technical_details(message)
 
 
 with st.sidebar:

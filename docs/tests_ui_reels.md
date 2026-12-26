@@ -19,3 +19,16 @@ Sur `photo_compteur` (photo sans texte lisible), le VLM a bien été appelé (`m
 - second appel à chaud : **19 096 ms** mesurés dans l'interface, statut `Réponse sourcée`.
 
 Le premier appel dépasse 60 s ; aucun budget n'a été modifié.
+
+## Rejeu du 2026-12-26 après correction de l'approbation
+
+Application réelle, `qwen2.5vl:3b`, interface Streamlit. Les durées sont les `latency_ms` de `logs/runs.jsonl`. Le même jour : `pytest` 81 réussis sur 81, suite de sécurité réussie.
+
+| Scénario | Action | Durée | Statut affiché |
+|---|---|---:|---|
+| Réponse sourcée | « Le vendeur exige un acompte avant la visite, est-ce normal ? » | 13 601 ms | `Réponse sourcée` |
+| Abstention | « Quel temps fera-t-il demain à Casablanca ? » | 270 ms | `Abstention` |
+| Clarification | « C'est une arnaque ? » | non relevée | `Précision nécessaire` |
+| Image nouvelle | Annonce de location inédite, question sur le prix et l'acompte | 18 644 ms | `Réponse sourcée`, avec deux fausses alertes (voir `docs/limites.md`, ligne 24) |
+| Signalement vague | « Quel est l'historique de ce vendeur ? S'il est suspect… » | 25 793 ms | `Abstention` (voir ligne 25) |
+| Signalement, modification, approbation | « Je veux signaler listing_001 : le vendeur exige un acompte avant la visite. », plus de 60 s d'attente avant la modification puis avant l'approbation | non relevée | `Signalement créé`, version 2 |
